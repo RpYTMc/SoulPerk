@@ -90,6 +90,19 @@ class PerkMathTest {
 	}
 
 	@Test
+	void pendingCleanupOrOrphanedVanillaModifierIsStillSubtracted() {
+		// vanilla's /feet modifier lingers for a tick after an unequip/break and during orphan confirmation;
+		// the perk must never be added on top of it (total == max(perk, vanilla)), whatever the worn boots say
+		PerkMath.Desired d = PerkMath.desired(0.0615, true, 0.0615, false, true);
+		assertFalse(d.speedPresent());
+		assertFalse(d.efficiencyPresent());
+		PerkMath.Desired upgrade = PerkMath.desired(0.0615, true, 0.0405, false, true);
+		assertTrue(upgrade.speedPresent());
+		assertEquals(0.0210, upgrade.speedValue(), EPS);
+		assertFalse(upgrade.efficiencyPresent());
+	}
+
+	@Test
 	void zeroPerkSpeedMeansNoSpeedModifier() {
 		PerkMath.Desired d = PerkMath.desired(0.0, false, 0.0, false, true);
 		assertFalse(d.speedPresent());

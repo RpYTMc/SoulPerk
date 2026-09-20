@@ -95,10 +95,10 @@ permission mod the defaults above apply.
 
 The file is validated and rewritten (normalised, pretty-printed) on every server start and on
 `/soulperk admin reload`: missing keys are filled with defaults, unknown keys and comments are
-dropped, and formatting is not preserved. If the file cannot be parsed (e.g. a trailing comma or a
-non-numeric `speedPerLevel` entry) it is left untouched: at startup the defaults are used and the
-error is logged; on `/soulperk admin reload` the current settings are kept and the error is shown
-to the admin. Created on first start.
+dropped, and formatting is not preserved. If the file cannot be parsed (e.g. an empty file, a
+trailing comma or a non-numeric `speedPerLevel` entry) it is left untouched: at startup the
+defaults are used and the error is logged; on `/soulperk admin reload` the current settings are
+kept and the error is shown to the admin. Created on first start.
 
 ## Install
 

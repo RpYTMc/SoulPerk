@@ -3,7 +3,6 @@ package rp.soulperk;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.entity.attribute.EntityAttributes;
@@ -196,18 +195,23 @@ public final class PerkManager {
 		}
 
 		if (level > 0) {
-			maintain(player, level, speed, efficiency, feetLevel, vanilla);
+			maintain(player, level, speed, efficiency, vanilla);
 		}
 	}
 
 	/** Brings the mod-owned modifiers to the desired state, dirtying attributes only when something changes. */
 	private void maintain(ServerPlayerEntity player, int level, EntityAttributeInstance speed,
-			@Nullable EntityAttributeInstance efficiency, int feetLevel, @Nullable EntityAttributeModifier vanilla) {
-		boolean vanillaActive = vanilla != null && feetLevel > 0;
+			@Nullable EntityAttributeInstance efficiency, @Nullable EntityAttributeModifier vanilla) {
+		// The pause math keys off the PRESENCE of vanilla's /feet modifier, not off the worn boots: the
+		// modifier is also present for a tick after an unequip or packet-phase break (vanilla only cleans
+		// up in the player tick) and during Trigger A's orphan confirmation. With stackWithVanilla=false
+		// the total is therefore max(perk, vanilla) in every window; feetLevel is only used for orphan
+		// detection (tickPlayer) and status reporting.
+		boolean vanillaPresent = vanilla != null;
 		PerkMath.Desired desired = PerkMath.desired(
 				config.speedForLevel(level),
-				vanillaActive,
-				vanilla != null ? vanilla.value() : 0.0,
+				vanillaPresent,
+				vanillaPresent ? vanilla.value() : 0.0,
 				config.stackWithVanilla,
 				config.movementEfficiency);
 		boolean changed = ensure(speed, desired.speedPresent(), desired.speedValue());
@@ -215,8 +219,8 @@ public final class PerkManager {
 			changed |= ensure(efficiency, desired.efficiencyPresent(), 1.0);
 		}
 		if (changed) {
-			SoulPerk.LOGGER.debug("Applied perk modifiers for {}: speed={} ({}), efficiency={}, vanillaActive={}",
-					player.getName().getString(), desired.speedPresent(), desired.speedValue(), desired.efficiencyPresent(), vanillaActive);
+			SoulPerk.LOGGER.debug("Applied perk modifiers for {}: speed={} ({}), efficiency={}, vanillaPresent={}",
+					player.getName().getString(), desired.speedPresent(), desired.speedValue(), desired.efficiencyPresent(), vanillaPresent);
 		}
 	}
 
@@ -291,8 +295,7 @@ public final class PerkManager {
 			return;
 		}
 		EntityAttributeInstance efficiency = player.getAttributeInstance(EntityAttributes.MOVEMENT_EFFICIENCY);
-		int feetLevel = SoulSpeedLevels.of(player.getEquippedStack(EquipmentSlot.FEET));
-		maintain(player, level, speed, efficiency, feetLevel, speed.getModifier(VANILLA_ID));
+		maintain(player, level, speed, efficiency, speed.getModifier(VANILLA_ID));
 	}
 
 	/** Remove+add of our modifiers so the instances are dirtied and re-sent to the client. */

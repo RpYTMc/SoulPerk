@@ -63,13 +63,15 @@ public final class PerkMath {
 
 	/**
 	 * @param perkSpeed         configured bonus for the perk level
-	 * @param vanillaActive     vanilla Soul Speed is legitimately active right now (boots worn + modifier present)
-	 * @param vanillaSpeed      value of vanilla's MOVEMENT_SPEED modifier (ignored when !vanillaActive)
+	 * @param vanillaPresent    vanilla's Soul Speed MOVEMENT_SPEED modifier is currently on the attribute: worn boots on
+	 *                          soul blocks, a not-yet-cleaned modifier right after an unequip/break, or an orphan awaiting
+	 *                          cleanup. In all cases the total must still equal max(perk, vanilla) unless stacking is on.
+	 * @param vanillaSpeed      value of that modifier (ignored when !vanillaPresent)
 	 * @param stackWithVanilla  config: let perk and vanilla add up
 	 * @param efficiencyEnabled config: include the MOVEMENT_EFFICIENCY 1.0 modifier
 	 */
-	public static Desired desired(double perkSpeed, boolean vanillaActive, double vanillaSpeed, boolean stackWithVanilla, boolean efficiencyEnabled) {
-		if (!vanillaActive || stackWithVanilla) {
+	public static Desired desired(double perkSpeed, boolean vanillaPresent, double vanillaSpeed, boolean stackWithVanilla, boolean efficiencyEnabled) {
+		if (!vanillaPresent || stackWithVanilla) {
 			return new Desired(perkSpeed > EPSILON, perkSpeed, efficiencyEnabled);
 		}
 		// total must equal max(perk, vanilla): only add the part vanilla does not already give

@@ -2,6 +2,7 @@ package rp.soulperk;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -100,7 +101,7 @@ public final class PerkConfig {
 	/**
 	 * Strict load (used by {@code /soulperk admin reload}): writes defaults on first run, otherwise
 	 * parses, sanitises and re-saves the file. Throws {@link IOException} when the file cannot be
-	 * read and lets Gson's unchecked exceptions escape (JsonParseException for malformed JSON, plus
+	 * read and lets Gson's unchecked exceptions escape (JsonSyntaxException for malformed or empty JSON, plus
 	 * NumberFormatException / IllegalArgumentException for non-numeric or null entries in
 	 * {@code speedPerLevel}). The user's file is never overwritten on failure.
 	 */
@@ -114,8 +115,9 @@ public final class PerkConfig {
 		try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
 			PerkConfig cfg = GSON.fromJson(reader, PerkConfig.class);
 			if (cfg == null) {
-				SoulPerk.LOGGER.warn("Config {} is empty; using defaults", file);
-				return new PerkConfig();
+				// Gson returns null (no exception) for a 0-byte, whitespace-only or literal `null` file; treat it
+				// like any other unparseable input so startup logs the ERROR and reload keeps the running config.
+				throw new JsonSyntaxException("file is empty (delete it to regenerate defaults)");
 			}
 			cfg.sanitize();
 			// re-save so newly added keys show up for the user
