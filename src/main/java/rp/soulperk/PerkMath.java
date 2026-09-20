@@ -59,7 +59,6 @@ public final class PerkMath {
 
 	/** Desired state of the mod-owned modifiers on MOVEMENT_SPEED / MOVEMENT_EFFICIENCY. */
 	public record Desired(boolean speedPresent, double speedValue, boolean efficiencyPresent) {
-		public static final Desired NONE = new Desired(false, 0.0, false);
 	}
 
 	/**

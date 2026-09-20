@@ -11,6 +11,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
+import java.io.IOException;
+
 /** /soulperk command tree (Fabric Command API v2 + brigadier). All text is literal. */
 public final class SoulPerkCommand {
 	private SoulPerkCommand() {
@@ -77,8 +79,13 @@ public final class SoulPerkCommand {
 
 	private static int give(CommandContext<ServerCommandSource> ctx, PerkManager manager, int level) throws CommandSyntaxException {
 		ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
-		PerkManager.GrantResult result = manager.grant(target, level, true, true);
 		String name = target.getName().getString();
+		if (!target.isAlive()) {
+			// The attachment is dropped on respawn (not copyOnDeath); granting now would only produce a spurious "lost".
+			ctx.getSource().sendError(Text.literal(name + " is dead; wait until they respawn"));
+			return 0;
+		}
+		PerkManager.GrantResult result = manager.grant(target, level, true, true);
 		if (result == PerkManager.GrantResult.UNCHANGED) {
 			ctx.getSource().sendFeedback(() -> Text.literal(name + " already has Soul Speed perk " + PerkMath.roman(level))
 					.formatted(Formatting.GRAY), false);
@@ -118,7 +125,11 @@ public final class SoulPerkCommand {
 				sb.append(')');
 			} else if (status.speedApplied()) {
 				sb.append(" (applied: speed +").append(String.format("%.4f", status.speedValue()))
-						.append(", efficiency ").append(status.efficiencyApplied() ? "on" : "off").append(')');
+						.append(", efficiency ").append(status.efficiencyApplied() ? "on" : "off");
+				if (status.stackingWithVanilla()) {
+					sb.append(", stacking with vanilla boots");
+				}
+				sb.append(')');
 			} else {
 				sb.append(" (modifiers NOT applied)");
 			}
@@ -132,7 +143,15 @@ public final class SoulPerkCommand {
 	}
 
 	private static int reload(CommandContext<ServerCommandSource> ctx, PerkManager manager) {
-		PerkConfig cfg = PerkConfig.load();
+		PerkConfig cfg;
+		try {
+			cfg = PerkConfig.loadOrThrow();
+		} catch (IOException | RuntimeException e) {
+			SoulPerk.LOGGER.error("Failed to reload {}; keeping current config", PerkConfig.path(), e);
+			ctx.getSource().sendError(Text.literal("Failed to read config/" + PerkConfig.path().getFileName() + ": "
+					+ PerkConfig.describe(e) + " - keeping current config"));
+			return 0;
+		}
 		manager.setConfig(cfg);
 		ctx.getSource().sendFeedback(() -> Text.literal("SoulPerk config reloaded").formatted(Formatting.GREEN), true);
 		return 1;

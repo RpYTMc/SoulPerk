@@ -9,6 +9,8 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Arrays;
+
 /**
  * SoulPerk: turns the orphaned Soul Speed glitch into a persistent perk.
  * Server-side only in effect; the mod is a no-op on a client except for the integrated server.
@@ -31,6 +33,9 @@ public class SoulPerk implements ModInitializer {
 		PerkManager perkManager = new PerkManager(config);
 		manager = perkManager;
 
+		// START: reconcile after inbound packets (landing on/off soul sand) and before the tracker send.
+		// END: detection + maintenance after the player tick (block-position changes).
+		ServerTickEvents.START_SERVER_TICK.register(perkManager::onStartTick);
 		ServerTickEvents.END_SERVER_TICK.register(perkManager::onEndTick);
 		ServerPlayerEvents.JOIN.register(perkManager::onJoin);
 		ServerPlayerEvents.LEAVE.register(perkManager::onLeave);
@@ -40,7 +45,8 @@ public class SoulPerk implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register(
 				(dispatcher, registryAccess, environment) -> SoulPerkCommand.register(dispatcher, perkManager));
 
-		LOGGER.info("SoulPerk initialised (detectGlitch={}, grantOnBreak={}, movementEfficiency={}, stackWithVanilla={}, upgradeOnly={})",
-				config.detectGlitch, config.grantOnBreak, config.movementEfficiency, config.stackWithVanilla, config.upgradeOnly);
+		LOGGER.info("SoulPerk initialised (detectGlitch={}, grantOnBreak={}, movementEfficiency={}, stackWithVanilla={}, upgradeOnly={}, speedPerLevel={})",
+				config.detectGlitch, config.grantOnBreak, config.movementEfficiency, config.stackWithVanilla, config.upgradeOnly,
+				Arrays.toString(config.speedPerLevel));
 	}
 }

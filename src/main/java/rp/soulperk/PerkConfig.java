@@ -2,7 +2,6 @@ package rp.soulperk;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonParseException;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -61,7 +60,11 @@ public final class PerkConfig {
 		return messages != null && messages.removed != null ? messages.removed : "Soul Speed perk removed";
 	}
 
-	/** Re-establish invariants after deserialisation (null sub-objects, short arrays). */
+	/**
+	 * Re-establish invariants after deserialisation (null sub-objects, wrong-length arrays, invalid
+	 * entries). Invalid speedPerLevel entries are replaced by the vanilla value and logged, so the
+	 * re-saved file matches what is actually used (and NaN/Infinity never reach the serialiser).
+	 */
 	private PerkConfig sanitize() {
 		if (feedback == null) {
 			feedback = new Feedback();
@@ -69,12 +72,23 @@ public final class PerkConfig {
 		if (messages == null) {
 			messages = new Messages();
 		}
-		if (speedPerLevel == null || speedPerLevel.length < PerkMath.MAX_LEVEL) {
-			double[] fixed = {0.0405, 0.0510, 0.0615};
+		if (speedPerLevel == null || speedPerLevel.length != PerkMath.MAX_LEVEL) {
+			double[] fixed = PerkMath.VANILLA_SPEED.clone();
 			if (speedPerLevel != null) {
-				System.arraycopy(speedPerLevel, 0, fixed, 0, speedPerLevel.length);
+				System.arraycopy(speedPerLevel, 0, fixed, 0, Math.min(speedPerLevel.length, fixed.length));
+				SoulPerk.LOGGER.warn("config speedPerLevel had {} entries; expected {} (levels I..III), {}",
+						speedPerLevel.length, PerkMath.MAX_LEVEL,
+						speedPerLevel.length < PerkMath.MAX_LEVEL ? "padded with vanilla values" : "extra entries dropped");
 			}
 			speedPerLevel = fixed;
+		}
+		for (int i = 0; i < PerkMath.MAX_LEVEL; i++) {
+			double v = speedPerLevel[i];
+			if (Double.isNaN(v) || Double.isInfinite(v) || v < 0.0) {
+				SoulPerk.LOGGER.warn("config speedPerLevel[{}] = {} is invalid (must be a finite number >= 0); using vanilla {}",
+						i, v, PerkMath.VANILLA_SPEED[i]);
+				speedPerLevel[i] = PerkMath.VANILLA_SPEED[i];
+			}
 		}
 		return this;
 	}
@@ -83,8 +97,14 @@ public final class PerkConfig {
 		return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
 	}
 
-	/** Loads the config, writing defaults on first run. Never throws: falls back to defaults on error. */
-	public static PerkConfig load() {
+	/**
+	 * Strict load (used by {@code /soulperk admin reload}): writes defaults on first run, otherwise
+	 * parses, sanitises and re-saves the file. Throws {@link IOException} when the file cannot be
+	 * read and lets Gson's unchecked exceptions escape (JsonParseException for malformed JSON, plus
+	 * NumberFormatException / IllegalArgumentException for non-numeric or null entries in
+	 * {@code speedPerLevel}). The user's file is never overwritten on failure.
+	 */
+	public static PerkConfig loadOrThrow() throws IOException {
 		Path file = path();
 		if (!Files.exists(file)) {
 			PerkConfig defaults = new PerkConfig();
@@ -101,20 +121,42 @@ public final class PerkConfig {
 			// re-save so newly added keys show up for the user
 			cfg.save();
 			return cfg;
-		} catch (IOException | JsonParseException e) {
-			SoulPerk.LOGGER.error("Failed to read {}; using defaults", file, e);
+		}
+	}
+
+	/** Startup path. Never throws: falls back to defaults on any read/parse error (file left untouched). */
+	public static PerkConfig load() {
+		try {
+			return loadOrThrow();
+		} catch (IOException | RuntimeException e) {
+			// RuntimeException covers JsonParseException and Gson's raw NumberFormatException /
+			// IllegalArgumentException for bad speedPerLevel entries.
+			SoulPerk.LOGGER.error("Failed to read {} ({}); using defaults. Fix the file and run /soulperk admin reload",
+					path(), describe(e), e);
 			return new PerkConfig();
 		}
+	}
+
+	/** Root-cause message for admin feedback (Gson wraps the useful part, e.g. the JSON path, in the cause). */
+	public static String describe(Throwable e) {
+		Throwable root = e;
+		while (root.getCause() != null && root.getCause() != root) {
+			root = root.getCause();
+		}
+		String msg = root.getMessage();
+		return msg == null || msg.isBlank() ? root.getClass().getSimpleName() : root.getClass().getSimpleName() + ": " + msg;
 	}
 
 	public void save() {
 		Path file = path();
 		try {
+			// Serialise first so a serialisation failure can never leave a truncated file behind.
+			String json = GSON.toJson(this);
 			Files.createDirectories(file.getParent());
 			try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-				GSON.toJson(this, writer);
+				writer.write(json);
 			}
-		} catch (IOException e) {
+		} catch (IOException | RuntimeException e) {
 			SoulPerk.LOGGER.error("Failed to write {}", file, e);
 		}
 	}

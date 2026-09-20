@@ -124,6 +124,29 @@ public final class PerkManager {
 		}
 	}
 
+	/**
+	 * START_SERVER_TICK: runs after the C2S packet phase (where vanilla adds/removes its Soul Speed
+	 * modifiers on landing via LivingEntity.fall -> applyMovementEffects) and before the world-phase
+	 * tracker send, so the client never sees an intermediate stacked/missing state for one tick.
+	 * Maintenance only; orphan detection stays in {@link #onEndTick}. applyNow() only dirties an
+	 * attribute when the desired state differs, so this is a no-op on ordinary ticks.
+	 */
+	public void onStartTick(MinecraftServer server) {
+		PlayerManager playerManager = server.getPlayerManager();
+		if (playerManager == null) {
+			return;
+		}
+		for (ServerPlayerEntity player : playerManager.getPlayerList()) {
+			try {
+				if (!player.isRemoved() && player.networkHandler != null && hasPerk(player)) {
+					applyNow(player);
+				}
+			} catch (RuntimeException e) {
+				SoulPerk.LOGGER.warn("SoulPerk start-tick failed for {}", player.getName().getString(), e);
+			}
+		}
+	}
+
 	private void tickPlayer(ServerPlayerEntity player) {
 		if (player.isRemoved() || player.networkHandler == null) {
 			return;
@@ -139,31 +162,35 @@ public final class PerkManager {
 		UUID uuid = player.getUuid();
 
 		boolean orphan = vanilla != null && feetLevel == 0 && player.isAlive();
-		if (orphan) {
+		// Trigger A is gated on detectGlitch. With detection off, a non-holder's orphan is none of our
+		// business (vanilla's modifiers are left untouched, no tick counting); a perk HOLDER still gets
+		// the orphan stripped so perk and orphan never stack, but is never granted/upgraded by it.
+		if (orphan && (config.detectGlitch || level > 0)) {
 			int seen = orphanTicks.merge(uuid, 1, Integer::sum);
 			if (seen >= ORPHAN_TICKS_REQUIRED) {
 				orphanTicks.remove(uuid);
 				double orphanValue = vanilla.value();
-				int detected = PerkMath.levelFromValue(orphanValue);
-				// Always strip the orphan: a perk holder must not stack with it, and a non-holder
-				// only gets it converted into the perk when detection is enabled.
 				stripVanilla(player, speed, efficiency);
 				vanilla = null;
-				if (level > 0 || config.detectGlitch) {
+				if (config.detectGlitch) {
+					int detected = PerkMath.levelFromValue(orphanValue);
 					SoulPerk.LOGGER.debug("Detected orphaned Soul Speed modifier on {} (value {}, level {})",
 							player.getName().getString(), orphanValue, detected);
 					grant(player, detected, false, true);
 					level = getLevel(player);
 				} else {
-					SoulPerk.LOGGER.debug("Stripped orphaned Soul Speed modifier from {} (detectGlitch=false)", player.getName().getString());
+					// maintain() below re-applies the full perk value now that vanilla == null.
+					SoulPerk.LOGGER.debug("De-stacked orphaned Soul Speed modifier from perk holder {} (detectGlitch=false, no grant)",
+							player.getName().getString());
 				}
 			}
 		} else {
 			if (!orphanTicks.isEmpty()) {
 				orphanTicks.remove(uuid);
 			}
-			// Nicety: an efficiency-only orphan (speed one already gone) is just removed.
-			if (vanilla == null && feetLevel == 0 && efficiency != null && efficiency.hasModifier(VANILLA_ID)) {
+			// Nicety: an efficiency-only orphan (speed one already gone) is just removed, same gating.
+			if ((config.detectGlitch || level > 0) && vanilla == null && feetLevel == 0
+					&& efficiency != null && efficiency.hasModifier(VANILLA_ID)) {
 				efficiency.removeModifier(VANILLA_ID);
 			}
 		}
@@ -226,7 +253,7 @@ public final class PerkManager {
 		}
 	}
 
-	/** Orphan cleanup: the only place that touches vanilla's ids. Also clears vanilla's stale active flag. */
+	/** Orphan cleanup / holder de-stacking: the only place that touches vanilla's ids. Also clears vanilla's stale active flag. */
 	private void stripVanilla(ServerPlayerEntity player, EntityAttributeInstance speed, @Nullable EntityAttributeInstance efficiency) {
 		speed.removeModifier(VANILLA_ID);
 		if (efficiency != null) {
@@ -358,7 +385,7 @@ public final class PerkManager {
 	// ------------------------------------------------------------------ status
 
 	public record Status(int level, boolean speedApplied, double speedValue, boolean efficiencyApplied,
-			boolean pausedByVanilla, boolean vanillaOrphan) {
+			boolean pausedByVanilla, boolean stackingWithVanilla, boolean vanillaOrphan) {
 	}
 
 	public Status status(ServerPlayerEntity player) {
@@ -369,7 +396,9 @@ public final class PerkManager {
 		boolean efficiencyApplied = efficiency != null && efficiency.hasModifier(PERK_ID);
 		boolean vanillaPresent = speed != null && speed.hasModifier(VANILLA_ID);
 		int feetLevel = SoulSpeedLevels.of(player.getEquippedStack(EquipmentSlot.FEET));
+		boolean vanillaActive = vanillaPresent && feetLevel > 0;
 		return new Status(level, ours != null, ours != null ? ours.value() : 0.0, efficiencyApplied,
-				vanillaPresent && feetLevel > 0, vanillaPresent && feetLevel == 0);
+				vanillaActive && !config.stackWithVanilla, vanillaActive && config.stackWithVanilla,
+				vanillaPresent && feetLevel == 0);
 	}
 }

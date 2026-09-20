@@ -22,6 +22,10 @@ End exit or death. SoulPerk detects that state, replaces vanilla's stuck modifie
    `minecraft:enchantment.soul_speed/feet` modifier on a player who is *not* wearing Soul Speed
    boots. Seen on two consecutive ticks, the orphan is converted into the perk (level from the
    modifier value) and vanilla's stale state is cleaned up so new boots behave normally again.
+   With `detectGlitch: false` the vanilla glitch is left completely untouched for players without
+   the perk (they keep vanilla's stuck modifiers until relog/death, as in vanilla); players who
+   already hold the perk only get the stuck vanilla modifiers removed so the two never stack, and
+   are never upgraded by the glitch.
 2. **Boots break** (`grantOnBreak`): Soul Speed boots break in your feet slot while the boost is
    active (you are on a soul block, or vanilla's modifier is present). The level is the exact level
    of the boots that broke, whatever caused the break.
@@ -50,8 +54,8 @@ Admin (`soulperk.admin`, default: op level 2):
 |---|---|
 | `/soulperk admin give <player> [1..3]` | give the perk (default III) |
 | `/soulperk admin remove <player>` | remove it |
-| `/soulperk admin check <player>` | level, whether the modifiers are applied or paused by vanilla boots |
-| `/soulperk admin reload` | reload `config/soulperk.json` |
+| `/soulperk admin check <player>` | level, whether the modifiers are applied, paused by vanilla boots, or stacking with them |
+| `/soulperk admin reload` | reload `config/soulperk.json` (on a bad file the current settings are kept and the error is shown) |
 
 Permissions go through fabric-permissions-api (bundled), so LuckPerms nodes work; without a
 permission mod the defaults above apply.
@@ -75,12 +79,26 @@ permission mod the defaults above apply.
 }
 ```
 
+- `detectGlitch`: auto-detect the glitch and convert it into the perk. When off, non-holders are
+  left alone (vanilla's modifiers are never touched) and perk holders are only de-stacked, never
+  upgraded.
+- `grantOnBreak`: grant the exact level of Soul Speed boots that break while the boost is active.
+  With both switches off the perk is only obtainable via `/soulperk admin give`.
 - `movementEfficiency`: also cancel soul-sand slowdown (what the glitch gives).
 - `stackWithVanilla`: let the perk add on top of real Soul Speed boots.
-- `speedPerLevel`: `movement_speed` bonus per perk level.
+- `upgradeOnly`: a lower re-earn never downgrades.
+- `speedPerLevel`: `movement_speed` bonus per perk level. Exactly 3 finite numbers >= 0 (levels
+  I/II/III); a shorter list is padded with the vanilla values, extra entries are dropped, and an
+  invalid entry (negative, NaN, infinite) is replaced by the vanilla value for that level. Each
+  correction is logged as a warning.
 - `%s` in `gained` is the roman numeral.
 
-Missing keys use the defaults; unknown keys are ignored. Created on first start.
+The file is validated and rewritten (normalised, pretty-printed) on every server start and on
+`/soulperk admin reload`: missing keys are filled with defaults, unknown keys and comments are
+dropped, and formatting is not preserved. If the file cannot be parsed (e.g. a trailing comma or a
+non-numeric `speedPerLevel` entry) it is left untouched: at startup the defaults are used and the
+error is logged; on `/soulperk admin reload` the current settings are kept and the error is shown
+to the admin. Created on first start.
 
 ## Install
 
@@ -97,7 +115,8 @@ Missing keys use the defaults; unknown keys are ignored. Created on first start.
 5. Real trigger: put on Soul Speed boots with 1 durability left, sprint on soul sand until they
    break -> `Soul Speed perk gained (<level>)`.
 6. `/soulperk admin check <you>` while wearing Soul Speed boots on soul sand shows
-   `paused by vanilla Soul Speed boots`.
+   `paused by vanilla Soul Speed boots` (or `stacking with vanilla boots` when
+   `stackWithVanilla` is on).
 
 ## Build
 
