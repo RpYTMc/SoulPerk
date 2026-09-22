@@ -33,6 +33,12 @@ End exit or death. SoulPerk detects that state, replaces vanilla's stuck modifie
 A lower re-earn never downgrades (`upgradeOnly`). Wearing real Soul Speed boots on soul sand
 while you have the perk does not stack by default: the total equals `max(perk, vanilla)`.
 
+## Compatibility
+
+Minecraft 1.21.11 with Fabric Loader 0.18.4+ and Fabric API. Server-side only; vanilla clients can
+join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on newer game versions only the
+boots-break trigger would remain meaningful.
+
 ## Losing it
 
 Death, any cause. Everything else keeps it: relog, Nether/End portals, leaving the End,
@@ -125,3 +131,7 @@ JAVA_HOME=<Temurin 21> ./gradlew build --no-daemon
 ```
 
 Output: `build/libs/soulperk-1.0.0+mc1.21.11.jar`. License: MIT.
+
+## Credits
+
+Made by RpYT, with help from Claude (Anthropic).
