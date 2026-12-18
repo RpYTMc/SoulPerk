@@ -29,6 +29,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -213,6 +214,40 @@ public class SoulPerkGameTest {
 	}
 
 	// ------------------------------------------------------------------ the glitch trigger
+
+	/**
+	 * The vanilla glitch itself (MC-311022): Soul Speed boots that are put on and break before the
+	 * player's next tick are never seen by vanilla's equipment check, so its modifiers stay for good.
+	 * The mod grants the perk for the break and then removes vanilla's leftovers.
+	 */
+	@GameTest
+	public void bootsEquippedAsTheyBreakLeaveNoStuckVanillaModifier(GameTestHelper helper) {
+		PerkManager manager = manager(helper);
+		ServerPlayer player = join(helper, "sp_glitch", standOn(helper, Blocks.SOUL_SAND));
+		player.doTick();
+		player.setItemSlot(EquipmentSlot.FEET, boots(helper, 2, 1));
+		// What a movement packet onto a new block does, between two player ticks.
+		EnchantmentHelper.runLocationChangedEffects(helper.getLevel(), player);
+		AttributeModifier vanilla = modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID);
+		check(helper, vanilla != null, "vanilla did not put " + PerkManager.VANILLA_ID + " on movement_speed");
+		check(helper, Math.abs(vanilla.amount() - SPEED[1]) < VANILLA_EPSILON, "vanilla Soul Speed II is " + vanilla.amount() + ", expected " + SPEED[1]);
+
+		damageBoots(player);
+		player.doTick();
+
+		check(helper, player.getItemBySlot(EquipmentSlot.FEET).isEmpty(), "the boots did not break");
+		check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) != null,
+				"vanilla removed its modifier by itself: the glitch does not exist on this version");
+		check(helper, manager.getLevel(player) == 2, "perk level after the break is " + manager.getLevel(player) + ", expected 2");
+
+		helper.runAfterDelay(SETTLE_TICKS, () -> {
+			check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "the stuck movement_speed modifier was not cleaned up");
+			check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "the stuck movement_efficiency modifier was not cleaned up");
+			expectPerk(helper, manager, player, 2);
+			leave(player);
+			helper.succeed();
+		});
+	}
 
 	/** The state the vanilla glitch leaves behind: vanilla's modifiers on a player without Soul Speed boots. */
 	@GameTest
