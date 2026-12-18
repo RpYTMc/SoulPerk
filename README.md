@@ -65,8 +65,7 @@ Admin (`soulperk.admin`, default: op level 2):
 | `/soulperk admin check <player>` | level, whether the modifiers are applied, paused by vanilla boots, or stacking with them |
 | `/soulperk admin reload` | reload `config/soulperk.json` (on a bad file the current settings are kept and the error is shown) |
 
-Permissions go through Fabric API's permission API (nodes `soulperk:use` and `soulperk:admin`,
-which LuckPerms reads as `soulperk.use` and `soulperk.admin`), so LuckPerms nodes work; without a
+Permissions go through fabric-permissions-api (bundled), so LuckPerms nodes work; without a
 permission mod the defaults above apply.
 
 ## Config: `config/soulperk.json`

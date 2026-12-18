@@ -2,11 +2,12 @@ package rp.soulperk.test;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.permission.v1.PermissionContext;
-import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
-import net.fabricmc.fabric.api.permission.v1.PermissionNode;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -22,7 +23,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -49,6 +53,7 @@ import rp.soulperk.SoulPerk;
 
 import java.lang.reflect.Method;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Server game tests ({@code ./gradlew runGameTest}). Every test drives the real mod on a real
@@ -106,6 +111,17 @@ public class SoulPerkGameTest {
 		check(helper, !PermissionGate.admin().test(player.createCommandSourceStack()), "soulperk.admin must not be granted to a non-operator");
 		check(helper, PermissionGate.admin().test(server.createCommandSourceStack()), "soulperk.admin should be granted to the console");
 		check(helper, PermissionGate.useOrAdmin().test(player.createCommandSourceStack()), "/soulperk should be visible to everyone by default");
+		// The command tree a client is sent is filtered with the player's parse context.
+		check(helper, allows(PermissionGate.use(), ParseContext.of(player)), "soulperk.use should default to everyone in the command tree");
+		check(helper, !allows(PermissionGate.admin(), ParseContext.of(player)), "soulperk.admin is in a non-operator's command tree");
+		// An entity that is not a player, and a context that has nothing but a permission level.
+		Entity stand = helper.spawn(EntityTypes.ARMOR_STAND, FLOOR.above());
+		check(helper, allows(PermissionGate.use(), stand), "soulperk.use should default to yes for an entity");
+		check(helper, !allows(PermissionGate.admin(), stand), "soulperk.admin must not be granted to an entity without op level");
+		check(helper, allows(PermissionGate.admin(), levelOnly(PermissionLevel.GAMEMASTERS)), "soulperk.admin should be granted at op level 2");
+		check(helper, !allows(PermissionGate.admin(), levelOnly(PermissionLevel.ALL)), "soulperk.admin must not be granted below op level 2");
+		check(helper, allows(PermissionGate.useOrAdmin(), levelOnly(PermissionLevel.ALL)), "/soulperk should default to everyone at any level");
+		stand.discard();
 
 		run(server, player.createCommandSourceStack(), "soulperk admin give sp_command 2");
 		expectNoPerk(helper, manager, player);
@@ -130,26 +146,25 @@ public class SoulPerkGameTest {
 		MinecraftServer server = helper.getLevel().getServer();
 		ServerPlayer admin = join(helper, "sp_perm_admin", standOn(helper, Blocks.STONE));
 		ServerPlayer denied = join(helper, "sp_perm_denied", standOn(helper, Blocks.STONE));
-		PermissionEvents.ON_REQUEST.register(new PermissionEvents.OnRequest() {
-			@Override
-			public <T> T handlePermissionRequest(PermissionContext context, PermissionNode<T> node) {
-				String name = context.get(PermissionContext.NAME);
-				if ("sp_perm_admin".equals(name) && node.key().equals(PermissionGate.ADMIN)) {
-					return node.cast(Boolean.TRUE);
-				}
-				if ("sp_perm_denied".equals(name) && node.key().equals(PermissionGate.USE)) {
-					return node.cast(Boolean.FALSE);
-				}
-				return null;
+		PermissionCheckEvent.EVENT.register((source, permission) -> {
+			String name = source.getTextName();
+			if ("sp_perm_admin".equals(name) && PermissionGate.ADMIN.equals(permission)) {
+				return TriState.TRUE;
 			}
+			if ("sp_perm_denied".equals(name) && PermissionGate.USE.equals(permission)) {
+				return TriState.FALSE;
+			}
+			return TriState.DEFAULT;
 		});
 
-		check(helper, PermissionGate.admin().test(admin.createCommandSourceStack()), "the provider's yes for soulperk:admin was not used");
+		check(helper, PermissionGate.admin().test(admin.createCommandSourceStack()), "the provider's yes for soulperk.admin was not used");
+		check(helper, allows(PermissionGate.admin(), ParseContext.of(admin)), "the provider's yes for soulperk.admin was not used for the command tree");
 		run(server, admin.createCommandSourceStack(), "soulperk admin give sp_perm_denied 3");
 		expectPerk(helper, manager, denied, 3);
 
-		check(helper, !PermissionGate.use().test(denied.createCommandSourceStack()), "the provider's no for soulperk:use was not used");
-		check(helper, !PermissionGate.useOrAdmin().test(denied.createCommandSourceStack()), "a player without soulperk:use and soulperk:admin can see /soulperk");
+		check(helper, !PermissionGate.use().test(denied.createCommandSourceStack()), "the provider's no for soulperk.use was not used");
+		check(helper, !PermissionGate.useOrAdmin().test(denied.createCommandSourceStack()), "a player without soulperk.use and soulperk.admin can see /soulperk");
+		check(helper, !allows(PermissionGate.useOrAdmin(), ParseContext.of(denied)), "/soulperk is in the command tree of a player without soulperk.use and soulperk.admin");
 		run(server, denied.createCommandSourceStack(), "soulperk remove");
 		expectPerk(helper, manager, denied, 3);
 
@@ -461,6 +476,17 @@ public class SoulPerkGameTest {
 		ServerGamePacketListenerImpl connection = player.connection;
 		connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
 		return connection.player;
+	}
+
+	/** A command requirement is typed for a command source, but the game also asks it about parse contexts and entities. */
+	@SuppressWarnings("unchecked")
+	private static boolean allows(Predicate<CommandSourceStack> requirement, Object subject) {
+		return ((Predicate<Object>) (Predicate<?>) requirement).test(subject);
+	}
+
+	/** A permission context that carries nothing but a permission level, like a bare parse context. */
+	private static PermissionContext levelOnly(PermissionLevel level) {
+		return PermissionContext.create(new UUID(0L, 0L), PermissionContext.Type.OTHER, level);
 	}
 
 	private static void run(MinecraftServer server, CommandSourceStack source, String command) {

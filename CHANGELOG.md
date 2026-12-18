@@ -3,9 +3,9 @@
 ## 1.0.0+mc26.4 - Minecraft 26.4, 26.4.1, Fabric
 
 - Port to Minecraft 26.4: one jar for 26.4 and 26.4.1.
-- Minecraft 26.4 only accepts its own or Fabric API's permission checks on commands, so permissions
-  now go through Fabric API's permission API instead of the bundled fabric-permissions-api. LuckPerms
-  still reads the nodes as `soulperk.use` and `soulperk.admin`.
+- Minecraft 26.4 only accepts its own or Fabric API's permission checks on commands, so the command
+  checks are wrapped in a Fabric API permission predicate. They still ask the bundled
+  fabric-permissions-api 0.7.2 for `soulperk.use` and `soulperk.admin` with the same defaults.
 
 ## 1.0.0+mc26.3 - Minecraft 26.3, Fabric
 
