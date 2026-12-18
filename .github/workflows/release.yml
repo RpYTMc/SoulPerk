@@ -1,0 +1,78 @@
+# Publishes SoulPerk with ./gradlew publishMods (see build.gradle).
+# - Pushing a tag like v1.0.0-mc26.4 uploads the jar to Modrinth and creates the GitHub release.
+#   The tag must equal "v" + mod_version from gradle.properties with '+' replaced by '-'.
+# - Started by hand (Actions tab, "release", Run workflow) with "publish_to_modrinth" ticked, it
+#   uploads the jar of the chosen branch to Modrinth only and leaves GitHub releases alone. That is
+#   for a version whose GitHub release already exists.
+# - Started by hand without the tick it is a dry run: nothing is uploaded and the requests are kept
+#   as the artifact "publish-dry-run".
+# Needs the repository secret MODRINTH_TOKEN (Settings, Secrets and variables, Actions).
+
+name: release
+on:
+  push:
+    tags: ['v*-mc*']
+  workflow_dispatch:
+    inputs:
+      publish_to_modrinth:
+        description: Upload this branch's version to Modrinth (no GitHub release). Off means dry run.
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+      - name: setup jdk
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: check the tag matches mod_version
+        if: github.event_name == 'push'
+        run: |
+          expected="v$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r' | tr '+' '-')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match mod_version in gradle.properties (expected tag $expected)."
+            exit 1
+          fi
+      - name: check the publishing secret
+        if: github.event_name == 'push' || inputs.publish_to_modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "::error::Add MODRINTH_TOKEN as a repository secret (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build and publish to Modrinth and GitHub
+        if: github.event_name == 'push'
+        run: ./gradlew build publishMods
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: build and publish to Modrinth only
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_to_modrinth
+        run: ./gradlew build publishModrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      - name: build and dry run
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish_to_modrinth
+        run: ./gradlew build publishMods
+        env:
+          PUBLISH_DRY_RUN: 'true'
+      - name: keep the dry run output
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish_to_modrinth
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-dry-run
+          path: build/publishMods/

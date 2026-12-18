@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
+	id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
 }
 
 version = project.mod_version
@@ -87,5 +88,69 @@ publishing {
 		}
 	}
 	repositories {
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Releasing (see README.md, "Build"): pushing a tag such as v1.0.0-mc26.4 runs
+// .github/workflows/release.yml, which calls ./gradlew publishMods. That uploads
+// the jar to Modrinth and to a GitHub release, with the top CHANGELOG.md section
+// as the release notes. Without the tokens it is a dry run: nothing is uploaded
+// and the requests are written to build/publishMods.
+// ---------------------------------------------------------------------------
+
+// The text of the first "## " section of CHANGELOG.md, without its heading. That section has to be
+// the one for this build: "## 1.0.0+mc26.4 - ..." or, as for the first release, the plain version
+// with the Minecraft version behind it: "## 1.0.0 (2026-09-22) - Minecraft 1.21.11, Fabric".
+static String changelogSection(File changelog, String version) {
+	def text = changelog.getText("UTF-8").normalize()
+	def matcher = text =~ /(?ms)^## ([^\n]*)\n(.*?)(?=^## |\z)/
+	if (!matcher.find()) {
+		throw new GradleException("CHANGELOG.md has no '## ' section")
+	}
+	def heading = matcher.group(1).trim()
+	def parts = version.tokenize("+")
+	def minecraft = parts.size() > 1 ? parts[1].replaceFirst("^mc", "") : null
+	def fullVersion = heading == version || heading.startsWith(version + " ")
+	def plainVersion = minecraft != null && heading.startsWith(parts[0] + " ") &&
+			heading =~ /\bMinecraft ${java.util.regex.Pattern.quote(minecraft)}(?!\.?\d)/
+	if (!fullVersion && !plainVersion) {
+		throw new GradleException("CHANGELOG.md starts with '## ${heading}', but this build is ${version}: put a '## ${version}' section at the top")
+	}
+	return matcher.group(2).trim()
+}
+
+def releaseMinecraftVersions = project.publish_minecraft_versions.split(",").collect { it.trim() }
+// publishModrinth on its own only needs Modrinth's token; everything else (publishMods) needs both.
+def requestedTasks = gradle.startParameter.taskNames.collect { it.tokenize(":").last() }
+def modrinthOnly = requestedTasks.contains("publishModrinth") && !requestedTasks.contains("publishMods") && !requestedTasks.contains("publishGithub")
+def neededTokens = modrinthOnly ? ["MODRINTH_TOKEN"] : ["MODRINTH_TOKEN", "GITHUB_TOKEN"]
+def missingToken = neededTokens.any { System.getenv(it) == null || System.getenv(it).isEmpty() }
+
+publishMods {
+	file = jar.archiveFile
+	displayName = "SoulPerk ${project.mod_version}"
+	version = project.mod_version
+	type = STABLE
+	modLoaders.add("fabric")
+	changelog = providers.provider { changelogSection(file("CHANGELOG.md"), project.mod_version) }
+	dryRun = missingToken || System.getenv("PUBLISH_DRY_RUN") == "true"
+
+	modrinth {
+		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+		projectId = "p0n3TPWY"
+		minecraftVersions.addAll(releaseMinecraftVersions)
+		environment = SERVER_ONLY
+		requires("fabric-api")
+		optional("luckperms")
+	}
+
+	github {
+		accessToken = providers.environmentVariable("GITHUB_TOKEN")
+		repository = "RpYTMc/SoulPerk"
+		// Only used when the tag doesn't exist yet; GitHub Actions always sets GITHUB_SHA.
+		commitish = providers.environmentVariable("GITHUB_SHA")
+				.orElse(providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map { it.trim() })
+		tagName = "v" + project.mod_version.replace("+", "-")
 	}
 }
