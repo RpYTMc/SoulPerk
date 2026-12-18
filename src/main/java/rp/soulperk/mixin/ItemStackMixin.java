@@ -1,7 +1,6 @@
 package rp.soulperk.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +20,7 @@ import java.util.function.Consumer;
 @Mixin(ItemStack.class)
 public abstract class ItemStackMixin {
 	@Inject(method = "applyDamage", at = @At("HEAD"))
-	private void soulperk$stashBreakingLevel(int damage, ServerPlayer player, Consumer<Item> breakCallback, CallbackInfo ci) {
+	private void soulperk$stashBreakingLevel(int damage, ServerPlayer player, Consumer<ItemStack> breakCallback, CallbackInfo ci) {
 		BreakStash.clear();
 		ItemStack self = (ItemStack) (Object) this;
 		if (!self.isDamageableItem() || damage < self.getMaxDamage()) {
@@ -34,7 +33,7 @@ public abstract class ItemStackMixin {
 	}
 
 	@Inject(method = "applyDamage", at = @At("RETURN"))
-	private void soulperk$clearStash(int damage, ServerPlayer player, Consumer<Item> breakCallback, CallbackInfo ci) {
+	private void soulperk$clearStash(int damage, ServerPlayer player, Consumer<ItemStack> breakCallback, CallbackInfo ci) {
 		BreakStash.clear();
 	}
 }

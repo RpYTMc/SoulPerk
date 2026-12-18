@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0+mc26.3 - Minecraft 26.3, Fabric
+
+- Port to Minecraft 26.3.
+- Minecraft 26.3 fixed the vanilla glitch (MC-311022): vanilla now removes its Soul Speed modifiers
+  when the boots break. The perk is earned through the boots-break trigger; glitch detection stays in
+  place but has nothing to find in normal play.
+
 ## 1.0.0+mc26.2 - Minecraft 26.2, Fabric
 
 - Build for Minecraft 26.2. No source change from the 26.1 build.

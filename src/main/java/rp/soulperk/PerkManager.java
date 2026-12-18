@@ -203,8 +203,8 @@ public final class PerkManager {
 	private void maintain(ServerPlayer player, int level, AttributeInstance speed,
 			@Nullable AttributeInstance efficiency, @Nullable AttributeModifier vanilla) {
 		// The pause math keys off the PRESENCE of vanilla's /feet modifier, not off the worn boots: the
-		// modifier is also present for a tick after an unequip or packet-phase break (vanilla only cleans
-		// up in the player tick) and during Trigger A's orphan confirmation. With stackWithVanilla=false
+		// modifier is also present for a tick after an unequip (vanilla only cleans up in the player
+		// tick) and during Trigger A's orphan confirmation. With stackWithVanilla=false
 		// the total is therefore max(perk, vanilla) in every window; feetLevel is only used for orphan
 		// detection (tickPlayer) and status reporting.
 		boolean vanillaPresent = vanilla != null;

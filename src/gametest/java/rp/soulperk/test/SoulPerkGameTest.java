@@ -139,7 +139,8 @@ public class SoulPerkGameTest {
 
 	/**
 	 * The whole vanilla sequence: worn Soul Speed boots on soul sand get vanilla's own modifier, the
-	 * boots break, and once vanilla has dropped its modifier the perk carries the full bonus alone.
+	 * boots break, vanilla drops its modifiers in the break itself (since 26.3) and from the next tick
+	 * the perk carries the full bonus alone.
 	 */
 	@GameTest
 	public void wornBootsBreakingHandTheBoostOverToThePerk(GameTestHelper helper) {
@@ -158,13 +159,12 @@ public class SoulPerkGameTest {
 
 		check(helper, player.getItemBySlot(EquipmentSlot.FEET).isEmpty(), "the boots did not break");
 		check(helper, manager.getLevel(player) == 3, "perk level after the break is " + manager.getLevel(player) + ", expected 3");
-		double bonus = amount(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) + amount(player, Attributes.MOVEMENT_SPEED, PerkManager.PERK_ID);
-		check(helper, Math.abs(bonus - SPEED[2]) < VANILLA_EPSILON, "perk and vanilla add up to " + bonus + " right after the break, expected " + SPEED[2]);
+		check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "vanilla's movement_speed modifier is still there right after the break");
+		check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "vanilla's movement_efficiency modifier is still there right after the break");
 
-		player.doTick();
-		helper.runAfterDelay(SETTLE_TICKS, () -> {
-			check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "vanilla's movement_speed modifier is still there");
-			check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "vanilla's movement_efficiency modifier is still there");
+		helper.runAfterDelay(1, () -> {
+			check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "vanilla's movement_speed modifier is back");
+			check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "vanilla's movement_efficiency modifier is back");
 			expectPerk(helper, manager, player, 3);
 			leave(player);
 			helper.succeed();
@@ -216,9 +216,9 @@ public class SoulPerkGameTest {
 	// ------------------------------------------------------------------ the glitch trigger
 
 	/**
-	 * The vanilla glitch itself (MC-311022): Soul Speed boots that are put on and break before the
-	 * player's next tick are never seen by vanilla's equipment check, so its modifiers stay for good.
-	 * The mod grants the perk for the break and then removes vanilla's leftovers.
+	 * The sequence of the old vanilla glitch (MC-311022, fixed in 26.3): Soul Speed boots that are put
+	 * on and break before the player's next tick. Vanilla now removes the broken boots' modifiers in
+	 * the break itself, so nothing stays stuck; the break still grants the perk.
 	 */
 	@GameTest
 	public void bootsEquippedAsTheyBreakLeaveNoStuckVanillaModifier(GameTestHelper helper) {
@@ -233,16 +233,18 @@ public class SoulPerkGameTest {
 		check(helper, Math.abs(vanilla.amount() - SPEED[1]) < VANILLA_EPSILON, "vanilla Soul Speed II is " + vanilla.amount() + ", expected " + SPEED[1]);
 
 		damageBoots(player);
-		player.doTick();
 
 		check(helper, player.getItemBySlot(EquipmentSlot.FEET).isEmpty(), "the boots did not break");
-		check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) != null,
-				"vanilla removed its modifier by itself: the glitch does not exist on this version");
+		check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null,
+				"vanilla left its movement_speed modifier on the player after the break: the glitch exists on this version");
+		check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null,
+				"vanilla left its movement_efficiency modifier on the player after the break: the glitch exists on this version");
 		check(helper, manager.getLevel(player) == 2, "perk level after the break is " + manager.getLevel(player) + ", expected 2");
+		player.doTick();
 
 		helper.runAfterDelay(SETTLE_TICKS, () -> {
-			check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "the stuck movement_speed modifier was not cleaned up");
-			check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "the stuck movement_efficiency modifier was not cleaned up");
+			check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.VANILLA_ID) == null, "a vanilla movement_speed modifier came back");
+			check(helper, modifier(player, Attributes.MOVEMENT_EFFICIENCY, PerkManager.VANILLA_ID) == null, "a vanilla movement_efficiency modifier came back");
 			expectPerk(helper, manager, player, 2);
 			leave(player);
 			helper.succeed();
@@ -446,11 +448,6 @@ public class SoulPerkGameTest {
 	private static AttributeModifier modifier(ServerPlayer player, Holder<Attribute> attribute, Identifier id) {
 		AttributeInstance instance = player.getAttribute(attribute);
 		return instance == null ? null : instance.getModifier(id);
-	}
-
-	private static double amount(ServerPlayer player, Holder<Attribute> attribute, Identifier id) {
-		AttributeModifier modifier = modifier(player, attribute, id);
-		return modifier == null ? 0.0 : modifier.amount();
 	}
 
 	private static void expectPerk(GameTestHelper helper, PerkManager manager, ServerPlayer player, int level) {

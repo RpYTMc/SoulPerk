@@ -1,6 +1,6 @@
 # SoulPerk
 
-Server-side Fabric mod for Minecraft 26.2 that turns the "orphaned Soul Speed" glitch into a
+Server-side Fabric mod for Minecraft 26.3 that turns the "orphaned Soul Speed" glitch into a
 proper **perk**: once earned it persists across relog and dimension changes and is lost **only on
 death** (or via command). Vanilla clients can join; nothing is required client-side.
 
@@ -11,10 +11,11 @@ Vanilla Soul Speed applies two temporary attribute modifiers while you stand on 
 - `movement_speed` +0.0405 / +0.0510 / +0.0615 (levels I/II/III)
 - `movement_efficiency` +1.0 (no soul-sand slowdown)
 
-A vanilla bug (swap two pairs of Soul Speed boots on soul sand until the low-durability pair
-breaks) leaves those modifiers stuck on the player: permanent speed on any surface, until relog,
-End exit or death. SoulPerk detects that state, replaces vanilla's stuck modifiers with its own
-(`soulperk:perk` on both attributes) and stores the level as a persistent player attachment.
+Up to Minecraft 26.2 a vanilla bug (swap two pairs of Soul Speed boots on soul sand until the
+low-durability pair breaks) left those modifiers stuck on the player: permanent speed on any
+surface, until relog, End exit or death. Mojang fixed that in 26.3 (MC-311022). On this version
+SoulPerk gives the same boost when Soul Speed boots break while it is active: its own modifiers
+(`soulperk:perk` on both attributes), with the level stored as a persistent player attachment.
 
 ## How you earn it (both on by default)
 
@@ -25,7 +26,8 @@ End exit or death. SoulPerk detects that state, replaces vanilla's stuck modifie
    With `detectGlitch: false` the vanilla glitch is left completely untouched for players without
    the perk (they keep vanilla's stuck modifiers until relog/death, as in vanilla); players who
    already hold the perk only get the stuck vanilla modifiers removed so the two never stack, and
-   are never upgraded by the glitch.
+   are never upgraded by the glitch. Since 26.3 vanilla removes its modifiers itself when the boots
+   break, so in normal play there is nothing left for this check to find.
 2. **Boots break** (`grantOnBreak`): Soul Speed boots break in your feet slot while the boost is
    active (you are on a soul block, or vanilla's modifier is present). The level is the exact level
    of the boots that broke, whatever caused the break.
@@ -35,9 +37,9 @@ while you have the perk does not stack by default: the total equals `max(perk, v
 
 ## Compatibility
 
-Minecraft 26.2 (Java 25) with Fabric Loader 0.18.4+ and Fabric API. Server-side only;
-vanilla clients can join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on newer game versions only the
-boots-break trigger would remain meaningful.
+Minecraft 26.3 (Java 25) with Fabric Loader 0.18.4+ and Fabric API. Server-side only;
+vanilla clients can join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on this version
+the perk is earned through the boots-break trigger.
 
 ## Losing it
 
@@ -108,8 +110,8 @@ kept and the error is shown to the admin. Created on first start.
 
 ## Install
 
-1. Fabric Loader 0.18.4+ server for 26.2 with Fabric API.
-2. Drop `soulperk-1.0.0+mc26.2.jar` into `mods/` next to Fabric API.
+1. Fabric Loader 0.18.4+ server for 26.3 with Fabric API.
+2. Drop `soulperk-1.0.0+mc26.3.jar` into `mods/` next to Fabric API.
 3. Restart the server. Log shows `SoulPerk initialised (...)`.
 
 ## Testing
@@ -130,7 +132,7 @@ kept and the error is shown to the admin. Created on first start.
 JAVA_HOME=<JDK 25> ./gradlew build --no-daemon
 ```
 
-Output: `build/libs/soulperk-1.0.0+mc26.2.jar`. License: MIT.
+Output: `build/libs/soulperk-1.0.0+mc26.3.jar`. License: MIT.
 
 ## Credits
 
