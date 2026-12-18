@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0+mc26.1 - Minecraft 26.1, 26.1.1, 26.1.2, Fabric
+
+- Port of 1.0.0 to Minecraft 26.1: one jar for 26.1, 26.1.1 and 26.1.2, needs Java 25. No change in
+  behaviour.
+- Bundles fabric-permissions-api 0.7.2.
+
 ## 1.0.0 (2026-09-22) - Minecraft 1.21.11, Fabric
 
 - Initial release.

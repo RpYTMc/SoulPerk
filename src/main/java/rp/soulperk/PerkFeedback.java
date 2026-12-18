@@ -47,14 +47,14 @@ public final class PerkFeedback {
 		if (player.connection == null) {
 			return;
 		}
-		player.displayClientMessage(Component.literal(message).withStyle(color), false);
+		player.sendSystemMessage(Component.literal(message).withStyle(color));
 	}
 
 	private static void actionBar(ServerPlayer player, PerkConfig cfg, Component text) {
 		if (cfg.feedback == null || !cfg.feedback.actionBar || player.connection == null) {
 			return;
 		}
-		player.displayClientMessage(text, true);
+		player.sendOverlayMessage(text);
 	}
 
 	private static void sound(ServerPlayer player, PerkConfig cfg, Holder<SoundEvent> sound, float volume, float pitch) {

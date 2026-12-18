@@ -2,7 +2,7 @@ package rp.soulperk;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import org.jspecify.annotations.Nullable;
@@ -40,7 +40,7 @@ public class SoulPerk implements ModInitializer {
 		ServerPlayerEvents.JOIN.register(perkManager::onJoin);
 		ServerPlayerEvents.LEAVE.register(perkManager::onLeave);
 		ServerPlayerEvents.AFTER_RESPAWN.register(perkManager::onRespawn);
-		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
 				(player, origin, destination) -> perkManager.onChangeWorld(player));
 		CommandRegistrationCallback.EVENT.register(
 				(dispatcher, registryAccess, environment) -> SoulPerkCommand.register(dispatcher, perkManager));
