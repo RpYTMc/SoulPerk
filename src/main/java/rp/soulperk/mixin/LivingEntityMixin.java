@@ -15,7 +15,7 @@ import rp.soulperk.SoulPerk;
 
 /**
  * Trigger B, part 2. {@code LivingEntity.onEquippedItemBroken(Item, EquipmentSlot)} is the
- * break callback vanilla passes for equipment (it runs synchronously inside applyDamage,
+ * break callback vanilla passes for equipment (it runs synchronously inside hurtAndBreak,
  * after the stack was emptied). Consumes the stash and hands the exact level to the manager.
  * No-op unless the owner is a ServerPlayer and the slot is FEET.
  */

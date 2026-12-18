@@ -1,12 +1,12 @@
 package rp.soulperk;
 
 import net.minecraft.world.item.ItemStack;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Hand-off between the two Trigger-B mixins. {@code ItemStackMixin} records the Soul Speed
- * level of a stack that is about to break (HEAD of applyDamage, while the stack is still
- * intact) and clears it again at RETURN; {@code LivingEntityMixin} consumes it inside the break
+ * level of a stack that is about to break (in hurtAndBreak, right before the stack is
+ * emptied) and clears it again at RETURN; {@code LivingEntityMixin} consumes it inside the break
  * callback ({@code onEquippedItemBroken}), which runs synchronously in between.
  */
 public final class BreakStash {

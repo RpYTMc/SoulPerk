@@ -2,6 +2,7 @@ package rp.soulperk;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,7 +40,7 @@ public final class PerkFeedback {
 			return;
 		}
 		actionBar(player, cfg, Component.literal(cfg.lostMessage()).withStyle(ChatFormatting.RED));
-		sound(player, cfg, SoundEvents.ITEM_BREAK, 1.0F, 0.8F);
+		sound(player, cfg, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.ITEM_BREAK), 1.0F, 0.8F);
 	}
 
 	/** Chat feedback used by commands; not gated by prefs (the player asked for it). */

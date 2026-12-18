@@ -2,24 +2,22 @@ package rp.soulperk.test;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
-import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -35,8 +33,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import rp.soulperk.PerkAttachments;
 import rp.soulperk.PerkFeedback;
@@ -53,7 +50,7 @@ import java.util.UUID;
  * mixins, the attachments, the tick handlers and the respawn events all run as they do in play.
  * The expected numbers are vanilla's Soul Speed values, which are also the default config.
  */
-public class SoulPerkGameTest {
+public class SoulPerkGameTest implements FabricGameTest {
 	/** Block the test player stands on, relative to the test structure. */
 	private static final BlockPos FLOOR = new BlockPos(3, 1, 3);
 	/** Vanilla Soul Speed movement_speed bonus for levels I, II, III. */
@@ -66,7 +63,7 @@ public class SoulPerkGameTest {
 
 	// ------------------------------------------------------------------ (a) the mod is in
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void mixinsAreApplied(GameTestHelper helper) {
 		manager(helper);
 		check(helper, hasMergedHandler(ItemStack.class, "soulperk$stashBreakingLevel"),
@@ -80,7 +77,7 @@ public class SoulPerkGameTest {
 
 	// ------------------------------------------------------------------ (b) granting
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void grantAppliesLevelCorrectModifiers(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		for (int level = 1; level <= 3; level++) {
@@ -93,7 +90,7 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void commandsAndPermissions(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		MinecraftServer server = helper.getLevel().getServer();
@@ -121,7 +118,7 @@ public class SoulPerkGameTest {
 
 	// ------------------------------------------------------------------ (c) the boots-break trigger
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void bootsBreakingOnSoulSandGrantTheirLevel(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		for (int level = 1; level <= 3; level++) {
@@ -141,7 +138,7 @@ public class SoulPerkGameTest {
 	 * The whole vanilla sequence: worn Soul Speed boots on soul sand get vanilla's own modifier, the
 	 * boots break, and once vanilla has dropped its modifier the perk carries the full bonus alone.
 	 */
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void wornBootsBreakingHandTheBoostOverToThePerk(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_vanilla", standOn(helper, Blocks.SOUL_SAND));
@@ -171,7 +168,7 @@ public class SoulPerkGameTest {
 		});
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void bootsBreakingOffSoulBlocksGrantNothing(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_stone", standOn(helper, Blocks.STONE));
@@ -185,7 +182,7 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void plainBootsBreakingOnSoulSandGrantNothing(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_plain", standOn(helper, Blocks.SOUL_SAND));
@@ -199,7 +196,7 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void bootsThatSurviveTheHitGrantNothing(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_intact", standOn(helper, Blocks.SOUL_SAND));
@@ -220,7 +217,7 @@ public class SoulPerkGameTest {
 	 * player's next tick are never seen by vanilla's equipment check, so its modifiers stay for good.
 	 * The mod grants the perk for the break and then removes vanilla's leftovers.
 	 */
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void bootsEquippedAsTheyBreakLeaveNoStuckVanillaModifier(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_glitch", standOn(helper, Blocks.SOUL_SAND));
@@ -250,7 +247,7 @@ public class SoulPerkGameTest {
 	}
 
 	/** The state the vanilla glitch leaves behind: vanilla's modifiers on a player without Soul Speed boots. */
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void orphanedVanillaModifierBecomesThePerk(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_orphan", standOn(helper, Blocks.STONE));
@@ -270,14 +267,14 @@ public class SoulPerkGameTest {
 
 	// ------------------------------------------------------------------ (d) keeping and losing it
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void perkIsLostOnDeath(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_death", standOn(helper, Blocks.STONE));
 		manager.grant(player, 3, true, false);
 		expectPerk(helper, manager, player, 3);
 
-		player.kill(helper.getLevel());
+		player.kill();
 		check(helper, player.isDeadOrDying(), "the player did not die");
 		ServerPlayer respawned = requestRespawn(player);
 
@@ -288,14 +285,14 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void preferencesSurviveDeath(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_prefs", standOn(helper, Blocks.STONE));
 		manager.grant(player, 1, true, false);
 		manager.setMessages(player, false);
 
-		player.kill(helper.getLevel());
+		player.kill();
 		ServerPlayer respawned = requestRespawn(player);
 
 		check(helper, respawned != player, "respawning did not create a new player entity");
@@ -309,7 +306,7 @@ public class SoulPerkGameTest {
 	 * Leaving the End: vanilla marks the player as having won the game, and the respawn request that
 	 * follows the credits copies the living player into a new entity.
 	 */
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void perkSurvivesLeavingTheEnd(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerPlayer player = join(helper, "sp_end", standOn(helper, Blocks.STONE));
@@ -324,7 +321,7 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void perkSurvivesChangingDimension(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
@@ -332,7 +329,7 @@ public class SoulPerkGameTest {
 		ServerPlayer player = join(helper, "sp_nether", standOn(helper, Blocks.STONE));
 		manager.grant(player, 3, true, false);
 
-		player.teleport(new TeleportTransition(nether, new Vec3(0.5, 200.0, 0.5), Vec3.ZERO, 0.0F, 0.0F, TeleportTransition.DO_NOTHING));
+		player.changeDimension(new DimensionTransition(nether, new Vec3(0.5, 200.0, 0.5), Vec3.ZERO, 0.0F, 0.0F, DimensionTransition.DO_NOTHING));
 
 		check(helper, player.level() == nether, "the player is not in the Nether");
 		expectPerk(helper, manager, player, 3);
@@ -340,7 +337,7 @@ public class SoulPerkGameTest {
 		helper.succeed();
 	}
 
-	@GameTest
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
 	public void perkSurvivesRelog(GameTestHelper helper) {
 		PerkManager manager = manager(helper);
 		GameProfile profile = new GameProfile(UUID.randomUUID(), "sp_relog");
@@ -360,7 +357,7 @@ public class SoulPerkGameTest {
 	// ------------------------------------------------------------------ helpers
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
-		helper.assertTrue(condition, Component.literal(message));
+		helper.assertTrue(condition, message);
 	}
 
 	private static PerkManager manager(GameTestHelper helper) {
@@ -390,23 +387,19 @@ public class SoulPerkGameTest {
 	}
 
 	/**
-	 * Logs a survival player in the way the server does: a new {@link ServerPlayer} that loads its
-	 * saved data (if any) and is placed through the player list. The connection is an embedded
-	 * channel nobody reads, as in {@link GameTestHelper#makeMockServerPlayerInLevel()}.
+	 * Logs a survival player in the way the server does: a new {@link ServerPlayer} that is placed
+	 * through the player list, which also loads its saved data (if any). The connection is an
+	 * embedded channel nobody reads, as in {@link GameTestHelper#makeMockServerPlayerInLevel()}.
 	 */
 	private static ServerPlayer join(GameTestHelper helper, GameProfile profile, Vec3 position) {
 		ServerLevel level = helper.getLevel();
 		MinecraftServer server = level.getServer();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
 		ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
-		server.getPlayerList().loadPlayerData(player.nameAndId())
-				.ifPresent(tag -> player.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag)));
-		player.snapTo(position, 0.0F, 0.0F);
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);
 		new EmbeddedChannel(connection);
 		server.getPlayerList().placeNewPlayer(connection, player, cookie);
-		// What a client sends once the world is on screen; until then a player cannot be hurt.
-		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.teleportTo(level, position.x, position.y, position.z, 0.0F, 0.0F);
 		player.setGameMode(GameType.SURVIVAL);
 		return player;
 	}
@@ -443,18 +436,18 @@ public class SoulPerkGameTest {
 		player.getItemBySlot(EquipmentSlot.FEET).hurtAndBreak(1, player, EquipmentSlot.FEET);
 	}
 
-	private static AttributeModifier modifier(ServerPlayer player, Holder<Attribute> attribute, Identifier id) {
+	private static AttributeModifier modifier(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
 		AttributeInstance instance = player.getAttribute(attribute);
 		return instance == null ? null : instance.getModifier(id);
 	}
 
-	private static double amount(ServerPlayer player, Holder<Attribute> attribute, Identifier id) {
+	private static double amount(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id) {
 		AttributeModifier modifier = modifier(player, attribute, id);
 		return modifier == null ? 0.0 : modifier.amount();
 	}
 
 	private static void expectPerk(GameTestHelper helper, PerkManager manager, ServerPlayer player, int level) {
-		String who = player.getGameProfile().name();
+		String who = player.getGameProfile().getName();
 		Integer stored = player.getAttached(PerkAttachments.PERK);
 		check(helper, stored != null && stored == level, who + ": stored perk level is " + stored + ", expected " + level);
 		check(helper, manager.getLevel(player) == level, who + ": perk level is " + manager.getLevel(player) + ", expected " + level);
@@ -471,7 +464,7 @@ public class SoulPerkGameTest {
 	}
 
 	private static void expectNoPerk(GameTestHelper helper, PerkManager manager, ServerPlayer player) {
-		String who = player.getGameProfile().name();
+		String who = player.getGameProfile().getName();
 		check(helper, !player.hasAttached(PerkAttachments.PERK), who + ": a perk level is stored");
 		check(helper, manager.getLevel(player) == 0, who + ": perk level is " + manager.getLevel(player) + ", expected none");
 		check(helper, modifier(player, Attributes.MOVEMENT_SPEED, PerkManager.PERK_ID) == null, who + ": " + PerkManager.PERK_ID + " is on movement_speed");

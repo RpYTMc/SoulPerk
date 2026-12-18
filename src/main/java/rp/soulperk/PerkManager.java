@@ -2,7 +2,7 @@ package rp.soulperk;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -29,9 +29,9 @@ import java.util.UUID;
  */
 public final class PerkManager {
 	/** Vanilla's modifier id (same id on MOVEMENT_SPEED and MOVEMENT_EFFICIENCY). Never added by us. */
-	public static final Identifier VANILLA_ID = Identifier.fromNamespaceAndPath("minecraft", "enchantment.soul_speed/feet");
+	public static final ResourceLocation VANILLA_ID = ResourceLocation.fromNamespaceAndPath("minecraft", "enchantment.soul_speed/feet");
 	/** The mod's own modifier id, used on both attributes. */
-	public static final Identifier PERK_ID = Identifier.fromNamespaceAndPath(SoulPerk.MOD_ID, "perk");
+	public static final ResourceLocation PERK_ID = ResourceLocation.fromNamespaceAndPath(SoulPerk.MOD_ID, "perk");
 	/** Cheap insurance against a one-tick transient: the orphan must be seen on N consecutive ticks. */
 	private static final int ORPHAN_TICKS_REQUIRED = 2;
 
@@ -264,9 +264,9 @@ public final class PerkManager {
 			efficiency.removeModifier(VANILLA_ID);
 		}
 		try {
-			Enchantment soulSpeed = soulSpeedEnchantment(player.level());
+			Enchantment soulSpeed = soulSpeedEnchantment(player.serverLevel());
 			if (soulSpeed != null) {
-				player.activeLocationDependentEnchantments(EquipmentSlot.FEET).remove(soulSpeed);
+				player.activeLocationDependentEnchantments().remove(soulSpeed);
 			}
 		} catch (RuntimeException e) {
 			SoulPerk.LOGGER.debug("Could not clear vanilla's location-effect flag for {}", player.getName().getString(), e);

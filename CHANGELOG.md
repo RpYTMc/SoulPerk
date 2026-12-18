@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0+mc1.21.1 - Minecraft 1.21.1, Fabric
+
+- Back-port of 1.0.0 to Minecraft 1.21.1 (Java 21). No change in behaviour.
+- Bundles fabric-permissions-api 0.3.1, the release for this Minecraft version.
+
 ## 1.0.0 (2026-09-22) - Minecraft 1.21.11, Fabric
 
 - Initial release.

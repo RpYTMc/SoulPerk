@@ -1,6 +1,6 @@
 # SoulPerk
 
-Server-side Fabric mod for Minecraft 1.21.11 that turns the "orphaned Soul Speed" glitch into a
+Server-side Fabric mod for Minecraft 1.21.1 that turns the "orphaned Soul Speed" glitch into a
 proper **perk**: once earned it persists across relog and dimension changes and is lost **only on
 death** (or via command). Vanilla clients can join; nothing is required client-side.
 
@@ -35,7 +35,7 @@ while you have the perk does not stack by default: the total equals `max(perk, v
 
 ## Compatibility
 
-Minecraft 1.21.11 with Fabric Loader 0.18.4+ and Fabric API. Server-side only; vanilla clients can
+Minecraft 1.21.1 with Fabric Loader 0.18.4+ and Fabric API. Server-side only; vanilla clients can
 join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on newer game versions only the
 boots-break trigger would remain meaningful.
 
@@ -108,8 +108,8 @@ kept and the error is shown to the admin. Created on first start.
 
 ## Install
 
-1. Fabric Loader 0.18.4+ server for 1.21.11 with Fabric API.
-2. Drop `soulperk-1.0.0+mc1.21.11.jar` into `mods/` next to Fabric API.
+1. Fabric Loader 0.18.4+ server for 1.21.1 with Fabric API.
+2. Drop `soulperk-1.0.0+mc1.21.1.jar` into `mods/` next to Fabric API.
 3. Restart the server. Log shows `SoulPerk initialised (...)`.
 
 ## Testing
@@ -130,7 +130,7 @@ kept and the error is shown to the admin. Created on first start.
 JAVA_HOME=<Temurin 21> ./gradlew build --no-daemon
 ```
 
-Output: `build/libs/soulperk-1.0.0+mc1.21.11.jar`. License: MIT.
+Output: `build/libs/soulperk-1.0.0+mc1.21.1.jar`. License: MIT.
 
 ## Credits
 
