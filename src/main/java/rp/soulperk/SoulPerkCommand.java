@@ -4,12 +4,12 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.command.argument.EntityArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.IOException;
 
@@ -18,31 +18,31 @@ public final class SoulPerkCommand {
 	private SoulPerkCommand() {
 	}
 
-	public static void register(CommandDispatcher<ServerCommandSource> dispatcher, PerkManager manager) {
-		dispatcher.register(CommandManager.literal("soulperk")
+	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, PerkManager manager) {
+		dispatcher.register(Commands.literal("soulperk")
 				.requires(PermissionGate.use().or(PermissionGate.admin()))
 				.executes(ctx -> status(ctx, manager))
-				.then(CommandManager.literal("messages")
+				.then(Commands.literal("messages")
 						.requires(PermissionGate.use())
-						.then(CommandManager.literal("on").executes(ctx -> setMessages(ctx, manager, true)))
-						.then(CommandManager.literal("off").executes(ctx -> setMessages(ctx, manager, false))))
-				.then(CommandManager.literal("remove")
+						.then(Commands.literal("on").executes(ctx -> setMessages(ctx, manager, true)))
+						.then(Commands.literal("off").executes(ctx -> setMessages(ctx, manager, false))))
+				.then(Commands.literal("remove")
 						.requires(PermissionGate.use())
 						.executes(ctx -> removeSelf(ctx, manager)))
-				.then(CommandManager.literal("admin")
+				.then(Commands.literal("admin")
 						.requires(PermissionGate.admin())
-						.then(CommandManager.literal("give")
-								.then(CommandManager.argument("player", EntityArgumentType.player())
+						.then(Commands.literal("give")
+								.then(Commands.argument("player", EntityArgument.player())
 										.executes(ctx -> give(ctx, manager, PerkMath.MAX_LEVEL))
-										.then(CommandManager.argument("level", IntegerArgumentType.integer(PerkMath.MIN_LEVEL, PerkMath.MAX_LEVEL))
+										.then(Commands.argument("level", IntegerArgumentType.integer(PerkMath.MIN_LEVEL, PerkMath.MAX_LEVEL))
 												.executes(ctx -> give(ctx, manager, IntegerArgumentType.getInteger(ctx, "level"))))))
-						.then(CommandManager.literal("remove")
-								.then(CommandManager.argument("player", EntityArgumentType.player())
+						.then(Commands.literal("remove")
+								.then(Commands.argument("player", EntityArgument.player())
 										.executes(ctx -> adminRemove(ctx, manager))))
-						.then(CommandManager.literal("check")
-								.then(CommandManager.argument("player", EntityArgumentType.player())
+						.then(Commands.literal("check")
+								.then(Commands.argument("player", EntityArgument.player())
 										.executes(ctx -> check(ctx, manager))))
-						.then(CommandManager.literal("reload")
+						.then(Commands.literal("reload")
 								.executes(ctx -> reload(ctx, manager)))));
 	}
 
@@ -50,69 +50,69 @@ public final class SoulPerkCommand {
 		return level > 0 ? PerkMath.roman(level) : "none";
 	}
 
-	private static int status(CommandContext<ServerCommandSource> ctx, PerkManager manager) throws CommandSyntaxException {
-		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+	private static int status(CommandContext<CommandSourceStack> ctx, PerkManager manager) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
 		int level = manager.getLevel(player);
-		ctx.getSource().sendFeedback(() -> Text.literal("Soul Speed perk: " + describe(level))
-				.formatted(level > 0 ? Formatting.AQUA : Formatting.GRAY), false);
+		ctx.getSource().sendSuccess(() -> Component.literal("Soul Speed perk: " + describe(level))
+				.withStyle(level > 0 ? ChatFormatting.AQUA : ChatFormatting.GRAY), false);
 		return level;
 	}
 
-	private static int setMessages(CommandContext<ServerCommandSource> ctx, PerkManager manager, boolean enabled) throws CommandSyntaxException {
-		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+	private static int setMessages(CommandContext<CommandSourceStack> ctx, PerkManager manager, boolean enabled) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
 		manager.setMessages(player, enabled);
-		ctx.getSource().sendFeedback(() -> Text.literal("Soul Speed perk messages " + (enabled ? "on" : "off"))
-				.formatted(Formatting.GRAY), false);
+		ctx.getSource().sendSuccess(() -> Component.literal("Soul Speed perk messages " + (enabled ? "on" : "off"))
+				.withStyle(ChatFormatting.GRAY), false);
 		return 1;
 	}
 
-	private static int removeSelf(CommandContext<ServerCommandSource> ctx, PerkManager manager) throws CommandSyntaxException {
-		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+	private static int removeSelf(CommandContext<CommandSourceStack> ctx, PerkManager manager) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
 		boolean had = manager.removePerk(player);
 		if (!had) {
-			ctx.getSource().sendError(Text.literal("You do not have the Soul Speed perk"));
+			ctx.getSource().sendFailure(Component.literal("You do not have the Soul Speed perk"));
 			return 0;
 		}
-		ctx.getSource().sendFeedback(() -> Text.literal(manager.config().removedMessage()).formatted(Formatting.YELLOW), false);
+		ctx.getSource().sendSuccess(() -> Component.literal(manager.config().removedMessage()).withStyle(ChatFormatting.YELLOW), false);
 		return 1;
 	}
 
-	private static int give(CommandContext<ServerCommandSource> ctx, PerkManager manager, int level) throws CommandSyntaxException {
-		ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+	private static int give(CommandContext<CommandSourceStack> ctx, PerkManager manager, int level) throws CommandSyntaxException {
+		ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
 		String name = target.getName().getString();
 		if (!target.isAlive()) {
 			// The attachment is dropped on respawn (not copyOnDeath); granting now would only produce a spurious "lost".
-			ctx.getSource().sendError(Text.literal(name + " is dead; wait until they respawn"));
+			ctx.getSource().sendFailure(Component.literal(name + " is dead; wait until they respawn"));
 			return 0;
 		}
 		PerkManager.GrantResult result = manager.grant(target, level, true, true);
 		if (result == PerkManager.GrantResult.UNCHANGED) {
-			ctx.getSource().sendFeedback(() -> Text.literal(name + " already has Soul Speed perk " + PerkMath.roman(level))
-					.formatted(Formatting.GRAY), false);
+			ctx.getSource().sendSuccess(() -> Component.literal(name + " already has Soul Speed perk " + PerkMath.roman(level))
+					.withStyle(ChatFormatting.GRAY), false);
 			return 0;
 		}
-		ctx.getSource().sendFeedback(() -> Text.literal("Gave Soul Speed perk " + PerkMath.roman(level) + " to " + name)
-				.formatted(Formatting.GREEN), true);
+		ctx.getSource().sendSuccess(() -> Component.literal("Gave Soul Speed perk " + PerkMath.roman(level) + " to " + name)
+				.withStyle(ChatFormatting.GREEN), true);
 		return 1;
 	}
 
-	private static int adminRemove(CommandContext<ServerCommandSource> ctx, PerkManager manager) throws CommandSyntaxException {
-		ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+	private static int adminRemove(CommandContext<CommandSourceStack> ctx, PerkManager manager) throws CommandSyntaxException {
+		ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
 		String name = target.getName().getString();
 		boolean had = manager.removePerk(target);
 		if (!had) {
-			ctx.getSource().sendError(Text.literal(name + " does not have the Soul Speed perk"));
+			ctx.getSource().sendFailure(Component.literal(name + " does not have the Soul Speed perk"));
 			return 0;
 		}
 		if (ctx.getSource().getEntity() != target) {
-			PerkFeedback.chat(target, manager.config().removedMessage(), Formatting.YELLOW);
+			PerkFeedback.chat(target, manager.config().removedMessage(), ChatFormatting.YELLOW);
 		}
-		ctx.getSource().sendFeedback(() -> Text.literal("Removed Soul Speed perk from " + name).formatted(Formatting.YELLOW), true);
+		ctx.getSource().sendSuccess(() -> Component.literal("Removed Soul Speed perk from " + name).withStyle(ChatFormatting.YELLOW), true);
 		return 1;
 	}
 
-	private static int check(CommandContext<ServerCommandSource> ctx, PerkManager manager) throws CommandSyntaxException {
-		ServerPlayerEntity target = EntityArgumentType.getPlayer(ctx, "player");
+	private static int check(CommandContext<CommandSourceStack> ctx, PerkManager manager) throws CommandSyntaxException {
+		ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
 		PerkManager.Status status = manager.status(target);
 		String name = target.getName().getString();
 		StringBuilder sb = new StringBuilder(name).append(": Soul Speed perk ").append(describe(status.level()));
@@ -138,22 +138,22 @@ public final class SoulPerkCommand {
 			sb.append(" [orphaned vanilla modifier present]");
 		}
 		String text = sb.toString();
-		ctx.getSource().sendFeedback(() -> Text.literal(text).formatted(Formatting.GRAY), false);
+		ctx.getSource().sendSuccess(() -> Component.literal(text).withStyle(ChatFormatting.GRAY), false);
 		return status.level();
 	}
 
-	private static int reload(CommandContext<ServerCommandSource> ctx, PerkManager manager) {
+	private static int reload(CommandContext<CommandSourceStack> ctx, PerkManager manager) {
 		PerkConfig cfg;
 		try {
 			cfg = PerkConfig.loadOrThrow();
 		} catch (IOException | RuntimeException e) {
 			SoulPerk.LOGGER.error("Failed to reload {}; keeping current config", PerkConfig.path(), e);
-			ctx.getSource().sendError(Text.literal("Failed to read config/" + PerkConfig.path().getFileName() + ": "
+			ctx.getSource().sendFailure(Component.literal("Failed to read config/" + PerkConfig.path().getFileName() + ": "
 					+ PerkConfig.describe(e) + " - keeping current config"));
 			return 0;
 		}
 		manager.setConfig(cfg);
-		ctx.getSource().sendFeedback(() -> Text.literal("SoulPerk config reloaded").formatted(Formatting.GREEN), true);
+		ctx.getSource().sendSuccess(() -> Component.literal("SoulPerk config reloaded").withStyle(ChatFormatting.GREEN), true);
 		return 1;
 	}
 }

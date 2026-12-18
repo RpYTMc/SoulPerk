@@ -1,8 +1,8 @@
 package rp.soulperk;
 
 import me.lucko.fabric.api.permissions.v0.Permissions;
-import net.minecraft.command.permission.PermissionLevel;
-import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.permissions.PermissionLevel;
 
 import java.util.function.Predicate;
 
@@ -18,12 +18,12 @@ public final class PermissionGate {
 	}
 
 	/** Player commands: allowed for everyone unless a provider says otherwise. */
-	public static Predicate<ServerCommandSource> use() {
+	public static Predicate<CommandSourceStack> use() {
 		return Permissions.require(USE, true);
 	}
 
 	/** Admin commands: op level 2 (gamemasters) unless a provider says otherwise. */
-	public static Predicate<ServerCommandSource> admin() {
+	public static Predicate<CommandSourceStack> admin() {
 		return Permissions.require(ADMIN, PermissionLevel.GAMEMASTERS);
 	}
 }
