@@ -6,6 +6,7 @@
 #   for a version whose GitHub release already exists.
 # - Started by hand without the tick it is a dry run: nothing is uploaded and the requests are kept
 #   as the artifact "publish-dry-run".
+# A version that Modrinth already lists is refused, so nothing is uploaded twice.
 # Needs the repository secret MODRINTH_TOKEN (Settings, Secrets and variables, Actions).
 
 name: release
@@ -50,6 +51,20 @@ jobs:
         run: |
           if [ -z "$MODRINTH_TOKEN" ]; then
             echo "::error::Add MODRINTH_TOKEN as a repository secret (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: check Modrinth does not list this version yet
+        if: github.event_name == 'push' || inputs.publish_to_modrinth
+        run: |
+          version="$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')"
+          listed="$(curl -fsS -A soulperk-release-workflow https://api.modrinth.com/v2/project/p0n3TPWY/version)" || listed=""
+          found="$(printf '%s' "$listed" | jq --arg v "$version" 'any(.[]; .version_number == $v)')" || found=""
+          if [ "$found" = "true" ]; then
+            echo "::error::Modrinth already lists SoulPerk $version. Nothing was uploaded."
+            exit 1
+          fi
+          if [ "$found" != "false" ]; then
+            echo "::error::Could not read SoulPerk's version list from Modrinth. Nothing was uploaded."
             exit 1
           fi
       - name: make gradle wrapper executable
