@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0+mc26.2 - Minecraft 26.2, Fabric
+
+- Build for Minecraft 26.2. No source change from the 26.1 build.
+
 ## 1.0.0+mc26.1 - Minecraft 26.1, 26.1.1, 26.1.2, Fabric
 
 - Port of 1.0.0 to Minecraft 26.1: one jar for 26.1, 26.1.1 and 26.1.2, needs Java 25. No change in
