@@ -37,7 +37,7 @@ while you have the perk does not stack by default: the total equals `max(perk, v
 
 ## Compatibility
 
-Minecraft 26.3 (Java 25) with Fabric Loader 0.18.4+ and Fabric API. Server-side only;
+Minecraft 26.3 (Java 25) with Fabric Loader 0.19.3+ and Fabric API. Server-side only;
 vanilla clients can join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on this version
 the perk is earned through the boots-break trigger.
 
@@ -110,7 +110,7 @@ kept and the error is shown to the admin. Created on first start.
 
 ## Install
 
-1. Fabric Loader 0.18.4+ server for 26.3 with Fabric API.
+1. Fabric Loader 0.19.3+ server for 26.3 with Fabric API.
 2. Drop `soulperk-1.0.0+mc26.3.jar` into `mods/` next to Fabric API.
 3. Restart the server. Log shows `SoulPerk initialised (...)`.
 
