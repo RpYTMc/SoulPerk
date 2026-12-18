@@ -3,7 +3,7 @@
 	"id": "soulperk",
 	"version": "${version}",
 	"name": "SoulPerk",
-	"description": "Server-side: turns the orphaned Soul Speed glitch into a persistent perk that survives relog and dimension changes and is lost only on death.",
+	"description": "Server-side: when your Soul Speed boots break on a soul block, the speed boost stays as a perk that survives relog and dimension changes and is lost only on death.",
 	"authors": [
 		"RpYT"
 	],

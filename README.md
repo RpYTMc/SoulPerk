@@ -1,7 +1,7 @@
 # SoulPerk
 
-Server-side Fabric mod for Minecraft 26.3 that turns the "orphaned Soul Speed" glitch into a
-proper **perk**: once earned it persists across relog and dimension changes and is lost **only on
+Server-side Fabric mod for Minecraft 26.3: when your Soul Speed boots break on a soul block, the
+speed boost stays as a **perk** that survives relog and dimension changes and is lost **only on
 death** (or via command). Vanilla clients can join; nothing is required client-side.
 
 ## What the perk is
@@ -19,18 +19,19 @@ SoulPerk gives the same boost when Soul Speed boots break while it is active: it
 
 ## How you earn it (both on by default)
 
-1. **Glitch detection** (`detectGlitch`): every tick the server looks for vanilla's
+1. **Boots break** (`grantOnBreak`): Soul Speed boots break in your feet slot while the boost is
+   active (you are on a soul block, or vanilla's modifier is present). The level is the exact level
+   of the boots that broke, whatever caused the break. This is how the perk is earned on this
+   version.
+2. **Glitch detection** (`detectGlitch`): kept from the versions that still had the vanilla glitch.
+   Since 26.3 vanilla removes its modifiers itself when the boots break, so in normal play there is
+   nothing left for this check to find. Every tick the server looks for vanilla's
    `minecraft:enchantment.soul_speed/feet` modifier on a player who is *not* wearing Soul Speed
    boots. Seen on two consecutive ticks, the orphan is converted into the perk (level from the
    modifier value) and vanilla's stale state is cleaned up so new boots behave normally again.
-   With `detectGlitch: false` the vanilla glitch is left completely untouched for players without
-   the perk (they keep vanilla's stuck modifiers until relog/death, as in vanilla); players who
-   already hold the perk only get the stuck vanilla modifiers removed so the two never stack, and
-   are never upgraded by the glitch. Since 26.3 vanilla removes its modifiers itself when the boots
-   break, so in normal play there is nothing left for this check to find.
-2. **Boots break** (`grantOnBreak`): Soul Speed boots break in your feet slot while the boost is
-   active (you are on a soul block, or vanilla's modifier is present). The level is the exact level
-   of the boots that broke, whatever caused the break.
+   With `detectGlitch: false` such stuck modifiers are left completely untouched for players
+   without the perk; players who already hold the perk only get them removed so the two never
+   stack, and are never upgraded by them.
 
 A lower re-earn never downgrades (`upgradeOnly`). Wearing real Soul Speed boots on soul sand
 while you have the perk does not stack by default: the total equals `max(perk, vanilla)`.
@@ -87,12 +88,12 @@ permission mod the defaults above apply.
 }
 ```
 
-- `detectGlitch`: auto-detect the glitch and convert it into the perk. When off, non-holders are
-  left alone (vanilla's modifiers are never touched) and perk holders are only de-stacked, never
-  upgraded.
+- `detectGlitch`: auto-detect stuck vanilla Soul Speed modifiers and convert them into the perk.
+  When off, non-holders are left alone (vanilla's modifiers are never touched) and perk holders are
+  only de-stacked, never upgraded.
 - `grantOnBreak`: grant the exact level of Soul Speed boots that break while the boost is active.
   With both switches off the perk is only obtainable via `/soulperk admin give`.
-- `movementEfficiency`: also cancel soul-sand slowdown (what the glitch gives).
+- `movementEfficiency`: also cancel soul-sand slowdown (as Soul Speed itself does).
 - `stackWithVanilla`: let the perk add on top of real Soul Speed boots.
 - `upgradeOnly`: a lower re-earn never downgrades.
 - `speedPerLevel`: `movement_speed` bonus per perk level. Exactly 3 finite numbers >= 0 (levels
