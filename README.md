@@ -132,6 +132,10 @@ JAVA_HOME=<JDK 25> ./gradlew build --no-daemon
 
 Output: `build/libs/soulperk-1.0.0+mc26.2.jar`. License: MIT.
 
+Release: set `mod_version`, put its section at the top of `CHANGELOG.md`, then push a tag named `v` +
+the version with `+` written as `-` (`1.0.0+mc26.2` becomes `v1.0.0-mc26.2`). The `release` workflow
+uploads the jar to Modrinth and creates the GitHub release; it needs the secret `MODRINTH_TOKEN`.
+
 ## Credits
 
 Made by RpYT, with help from Claude (Anthropic).
