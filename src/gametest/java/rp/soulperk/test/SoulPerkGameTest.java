@@ -2,7 +2,9 @@ package rp.soulperk.test;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -113,6 +115,37 @@ public class SoulPerkGameTest implements FabricGameTest {
 		expectNoPerk(helper, manager, player);
 
 		leave(player);
+		helper.succeed();
+	}
+
+	/** What LuckPerms does: a permission provider answers for a node and overrides the default. */
+	@GameTest(template = FabricGameTest.EMPTY_STRUCTURE)
+	public void permissionProviderOverridesTheDefaults(GameTestHelper helper) {
+		PerkManager manager = manager(helper);
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer admin = join(helper, "sp_perm_admin", standOn(helper, Blocks.STONE));
+		ServerPlayer denied = join(helper, "sp_perm_denied", standOn(helper, Blocks.STONE));
+		PermissionCheckEvent.EVENT.register((source, permission) -> {
+			String name = source instanceof CommandSourceStack stack ? stack.getTextName() : "";
+			if ("sp_perm_admin".equals(name) && PermissionGate.ADMIN.equals(permission)) {
+				return TriState.TRUE;
+			}
+			if ("sp_perm_denied".equals(name) && PermissionGate.USE.equals(permission)) {
+				return TriState.FALSE;
+			}
+			return TriState.DEFAULT;
+		});
+
+		check(helper, PermissionGate.admin().test(admin.createCommandSourceStack()), "the provider's yes for soulperk.admin was not used");
+		run(server, admin.createCommandSourceStack(), "soulperk admin give sp_perm_denied 3");
+		expectPerk(helper, manager, denied, 3);
+
+		check(helper, !PermissionGate.use().test(denied.createCommandSourceStack()), "the provider's no for soulperk.use was not used");
+		run(server, denied.createCommandSourceStack(), "soulperk remove");
+		expectPerk(helper, manager, denied, 3);
+
+		leave(admin);
+		leave(denied);
 		helper.succeed();
 	}
 
