@@ -1,8 +1,27 @@
 # SoulPerk
 
-Server-side Fabric mod for Minecraft 1.21.11 that turns the "orphaned Soul Speed" glitch into a
-proper **perk**: once earned it persists across relog and dimension changes and is lost **only on
-death** (or via command). Vanilla clients can join; nothing is required client-side.
+Server-side Fabric mod for Minecraft 1.21.1, 1.21.11 and 26.1 to 26.4 that turns the "orphaned
+Soul Speed" glitch into a proper **perk**: once earned it persists across relog and dimension
+changes and is lost **only on death** (or via command). Vanilla clients can join; nothing is
+required client-side.
+
+## Versions
+
+One jar per Minecraft version, each built from its own branch. This page describes the 1.21.11
+build; the README on each branch describes that build.
+
+| Minecraft | Jar | Java | Fabric Loader | Branch |
+|---|---|---|---|---|
+| 1.21.1 | `+mc1.21.1.jar` | 21 | 0.18.4+ | [`mc/1.21.1`](https://github.com/RpYTMc/SoulPerk/tree/mc/1.21.1) |
+| 1.21.11 | `+mc1.21.11.jar` | 21 | 0.18.4+ | [`main`](https://github.com/RpYTMc/SoulPerk/tree/main) |
+| 26.1, 26.1.1, 26.1.2 | `+mc26.1.jar` | 25 | 0.18.4+ | [`mc/26.1`](https://github.com/RpYTMc/SoulPerk/tree/mc/26.1) |
+| 26.2 | `+mc26.2.jar` | 25 | 0.18.4+ | [`mc/26.2`](https://github.com/RpYTMc/SoulPerk/tree/mc/26.2) |
+| 26.3 | `+mc26.3.jar` | 25 | 0.19.3+ | [`mc/26.3`](https://github.com/RpYTMc/SoulPerk/tree/mc/26.3) |
+| 26.4, 26.4.1 | `+mc26.4.jar` | 25 | 0.20.0+ | [`mc/26.4`](https://github.com/RpYTMc/SoulPerk/tree/mc/26.4) |
+
+Downloads: [Modrinth](https://modrinth.com/mod/soulperk) or
+[GitHub releases](https://github.com/RpYTMc/SoulPerk/releases). Mojang fixed the glitch in 26.3
+(MC-311022), so on 26.3 and 26.4 the perk is earned when Soul Speed boots break on a soul block.
 
 ## What the perk is
 
@@ -35,9 +54,10 @@ while you have the perk does not stack by default: the total equals `max(perk, v
 
 ## Compatibility
 
-Minecraft 1.21.11 with Fabric Loader 0.18.4+ and Fabric API. Server-side only; vanilla clients can
-join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on newer game versions only the
-boots-break trigger would remain meaningful.
+This build: Minecraft 1.21.11 with Fabric Loader 0.18.4+ and Fabric API; the other builds are
+listed under [Versions](#versions). Server-side only; vanilla clients can join. Mojang fixed the
+underlying glitch in 26.3 (MC-311022), so on the 26.3 and 26.4 builds the boots-break trigger is
+how the perk is earned.
 
 ## Losing it
 
