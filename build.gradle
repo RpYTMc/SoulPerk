@@ -94,7 +94,7 @@ publishing {
 // ---------------------------------------------------------------------------
 // Releasing (see README.md, "Build"): pushing a tag such as v1.0.0-mc26.4 runs
 // .github/workflows/release.yml, which calls ./gradlew publishMods. That uploads
-// the jar to Modrinth and to a GitHub release, with the top CHANGELOG.md section
+// the jar to Modrinth, CurseForge and a GitHub release, with the top CHANGELOG.md section
 // as the release notes. Without the tokens it is a dry run: nothing is uploaded
 // and the requests are written to build/publishMods.
 // ---------------------------------------------------------------------------
@@ -121,10 +121,13 @@ static String changelogSection(File changelog, String version) {
 }
 
 def releaseMinecraftVersions = project.publish_minecraft_versions.split(",").collect { it.trim() }
-// publishModrinth on its own only needs Modrinth's token; everything else (publishMods) needs both.
+// A store's own task (publishModrinth, publishCurseforge, publishGithub) only needs that store's
+// token; publishMods needs all three.
 def requestedTasks = gradle.startParameter.taskNames.collect { it.tokenize(":").last() }
-def modrinthOnly = requestedTasks.contains("publishModrinth") && !requestedTasks.contains("publishMods") && !requestedTasks.contains("publishGithub")
-def neededTokens = modrinthOnly ? ["MODRINTH_TOKEN"] : ["MODRINTH_TOKEN", "GITHUB_TOKEN"]
+def storeTokens = [publishModrinth: "MODRINTH_TOKEN", publishCurseforge: "CURSEFORGE_TOKEN", publishGithub: "GITHUB_TOKEN"]
+def namedStores = storeTokens.keySet().findAll { requestedTasks.contains(it) }
+def allStores = requestedTasks.contains("publishMods") || namedStores.isEmpty()
+def neededTokens = allStores ? storeTokens.values() : namedStores.collect { storeTokens[it] }
 def missingToken = neededTokens.any { System.getenv(it) == null || System.getenv(it).isEmpty() }
 
 publishMods {
@@ -141,6 +144,20 @@ publishMods {
 		projectId = "p0n3TPWY"
 		minecraftVersions.addAll(releaseMinecraftVersions)
 		environment = SERVER_ONLY
+		requires("fabric-api")
+		optional("luckperms")
+	}
+
+	curseforge {
+		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+		projectId = "1884604"
+		projectSlug = "soulperk"
+		minecraftVersions.addAll(releaseMinecraftVersions)
+		// The Java level the classes are compiled for (options.release), not the toolchain.
+		javaVersions.add(tasks.named("compileJava").flatMap { it.options.release }.map { JavaVersion.toVersion(it) })
+		// Server-side only: vanilla clients can join.
+		client = false
+		server = true
 		requires("fabric-api")
 		optional("luckperms")
 	}

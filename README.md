@@ -137,7 +137,8 @@ Output: `build/libs/soulperk-1.0.0+mc26.3.jar`. License: MIT.
 
 Release: set `mod_version`, put its section at the top of `CHANGELOG.md`, then push a tag named `v` +
 the version with `+` written as `-` (`1.0.0+mc26.3` becomes `v1.0.0-mc26.3`). The `release` workflow
-uploads the jar to Modrinth and creates the GitHub release; it needs the secret `MODRINTH_TOKEN`.
+uploads the jar to Modrinth and CurseForge and creates the GitHub release; it needs the secrets
+`MODRINTH_TOKEN` and `CURSEFORGE_TOKEN`.
 
 ## Credits
 
