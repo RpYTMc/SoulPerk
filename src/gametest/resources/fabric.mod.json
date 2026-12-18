@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "soulperk-test",
+	"version": "1.0.0",
+	"name": "SoulPerk game test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"rp.soulperk.test.SoulPerkGameTest"
+		]
+	},
+	"depends": {
+		"soulperk": "*",
+		"fabric-gametest-api-v1": "*"
+	}
+}

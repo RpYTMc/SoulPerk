@@ -12,6 +12,27 @@ base {
 
 // Loom registers the Fabric, Mojang and Maven Central repositories itself.
 
+fabricApi {
+	// In-game test: ./gradlew runGameTest starts a headless game test server and runs the tests in
+	// src/gametest against the real mod (mixins, attachments, commands). It is part of ./gradlew build.
+	configureTests {
+		createSourceSet = true
+		modId = "soulperk-test"
+		enableGameTests = true
+		enableClientGameTests = false
+		eula = true
+	}
+}
+
+loom {
+	runs {
+		gameTest {
+			// One line per test, for CI and for reading the result without the server log.
+			vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('junit-gametest.xml').get().asFile}"
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
