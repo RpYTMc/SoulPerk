@@ -1,13 +1,13 @@
 package rp.soulperk;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -20,7 +20,7 @@ public final class SoulPerkCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher, PerkManager manager) {
 		dispatcher.register(Commands.literal("soulperk")
-				.requires(PermissionGate.use().or(PermissionGate.admin()))
+				.requires(PermissionGate.useOrAdmin())
 				.executes(ctx -> status(ctx, manager))
 				.then(Commands.literal("messages")
 						.requires(PermissionGate.use())
@@ -34,8 +34,8 @@ public final class SoulPerkCommand {
 						.then(Commands.literal("give")
 								.then(Commands.argument("player", EntityArgument.player())
 										.executes(ctx -> give(ctx, manager, PerkMath.MAX_LEVEL))
-										.then(Commands.argument("level", IntegerArgumentType.integer(PerkMath.MIN_LEVEL, PerkMath.MAX_LEVEL))
-												.executes(ctx -> give(ctx, manager, IntegerArgumentType.getInteger(ctx, "level"))))))
+										.then(Commands.argument("level", IntegerArgument.integer(PerkMath.MIN_LEVEL, PerkMath.MAX_LEVEL))
+												.executes(ctx -> give(ctx, manager, IntegerArgument.getInteger(ctx, "level"))))))
 						.then(Commands.literal("remove")
 								.then(Commands.argument("player", EntityArgument.player())
 										.executes(ctx -> adminRemove(ctx, manager))))

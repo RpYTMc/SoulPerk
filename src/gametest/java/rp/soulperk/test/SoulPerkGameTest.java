@@ -3,6 +3,9 @@ package rp.soulperk.test;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -102,6 +105,7 @@ public class SoulPerkGameTest {
 		check(helper, PermissionGate.use().test(player.createCommandSourceStack()), "soulperk.use should default to everyone");
 		check(helper, !PermissionGate.admin().test(player.createCommandSourceStack()), "soulperk.admin must not be granted to a non-operator");
 		check(helper, PermissionGate.admin().test(server.createCommandSourceStack()), "soulperk.admin should be granted to the console");
+		check(helper, PermissionGate.useOrAdmin().test(player.createCommandSourceStack()), "/soulperk should be visible to everyone by default");
 
 		run(server, player.createCommandSourceStack(), "soulperk admin give sp_command 2");
 		expectNoPerk(helper, manager, player);
@@ -116,6 +120,41 @@ public class SoulPerkGameTest {
 		expectNoPerk(helper, manager, player);
 
 		leave(player);
+		helper.succeed();
+	}
+
+	/** What LuckPerms does: a permission provider answers for a node and overrides the default. */
+	@GameTest
+	public void permissionProviderOverridesTheDefaults(GameTestHelper helper) {
+		PerkManager manager = manager(helper);
+		MinecraftServer server = helper.getLevel().getServer();
+		ServerPlayer admin = join(helper, "sp_perm_admin", standOn(helper, Blocks.STONE));
+		ServerPlayer denied = join(helper, "sp_perm_denied", standOn(helper, Blocks.STONE));
+		PermissionEvents.ON_REQUEST.register(new PermissionEvents.OnRequest() {
+			@Override
+			public <T> T handlePermissionRequest(PermissionContext context, PermissionNode<T> node) {
+				String name = context.get(PermissionContext.NAME);
+				if ("sp_perm_admin".equals(name) && node.key().equals(PermissionGate.ADMIN)) {
+					return node.cast(Boolean.TRUE);
+				}
+				if ("sp_perm_denied".equals(name) && node.key().equals(PermissionGate.USE)) {
+					return node.cast(Boolean.FALSE);
+				}
+				return null;
+			}
+		});
+
+		check(helper, PermissionGate.admin().test(admin.createCommandSourceStack()), "the provider's yes for soulperk:admin was not used");
+		run(server, admin.createCommandSourceStack(), "soulperk admin give sp_perm_denied 3");
+		expectPerk(helper, manager, denied, 3);
+
+		check(helper, !PermissionGate.use().test(denied.createCommandSourceStack()), "the provider's no for soulperk:use was not used");
+		check(helper, !PermissionGate.useOrAdmin().test(denied.createCommandSourceStack()), "a player without soulperk:use and soulperk:admin can see /soulperk");
+		run(server, denied.createCommandSourceStack(), "soulperk remove");
+		expectPerk(helper, manager, denied, 3);
+
+		leave(admin);
+		leave(denied);
 		helper.succeed();
 	}
 

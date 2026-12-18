@@ -1,6 +1,6 @@
 # SoulPerk
 
-Server-side Fabric mod for Minecraft 26.3 that turns the "orphaned Soul Speed" glitch into a
+Server-side Fabric mod for Minecraft 26.4 (26.4, 26.4.1) that turns the "orphaned Soul Speed" glitch into a
 proper **perk**: once earned it persists across relog and dimension changes and is lost **only on
 death** (or via command). Vanilla clients can join; nothing is required client-side.
 
@@ -37,7 +37,7 @@ while you have the perk does not stack by default: the total equals `max(perk, v
 
 ## Compatibility
 
-Minecraft 26.3 (Java 25) with Fabric Loader 0.18.4+ and Fabric API. Server-side only;
+Minecraft 26.4 or 26.4.1 (Java 25) with Fabric Loader 0.20.0+ and Fabric API. Server-side only;
 vanilla clients can join. Mojang fixed the underlying glitch in 26.3 (MC-311022), so on this version
 the perk is earned through the boots-break trigger.
 
@@ -65,7 +65,8 @@ Admin (`soulperk.admin`, default: op level 2):
 | `/soulperk admin check <player>` | level, whether the modifiers are applied, paused by vanilla boots, or stacking with them |
 | `/soulperk admin reload` | reload `config/soulperk.json` (on a bad file the current settings are kept and the error is shown) |
 
-Permissions go through fabric-permissions-api (bundled), so LuckPerms nodes work; without a
+Permissions go through Fabric API's permission API (nodes `soulperk:use` and `soulperk:admin`,
+which LuckPerms reads as `soulperk.use` and `soulperk.admin`), so LuckPerms nodes work; without a
 permission mod the defaults above apply.
 
 ## Config: `config/soulperk.json`
@@ -110,8 +111,8 @@ kept and the error is shown to the admin. Created on first start.
 
 ## Install
 
-1. Fabric Loader 0.18.4+ server for 26.3 with Fabric API.
-2. Drop `soulperk-1.0.0+mc26.3.jar` into `mods/` next to Fabric API.
+1. Fabric Loader 0.20.0+ server for 26.4 or 26.4.1 with Fabric API.
+2. Drop `soulperk-1.0.0+mc26.4.jar` into `mods/` next to Fabric API.
 3. Restart the server. Log shows `SoulPerk initialised (...)`.
 
 ## Testing
@@ -132,7 +133,7 @@ kept and the error is shown to the admin. Created on first start.
 JAVA_HOME=<JDK 25> ./gradlew build --no-daemon
 ```
 
-Output: `build/libs/soulperk-1.0.0+mc26.3.jar`. License: MIT.
+Output: `build/libs/soulperk-1.0.0+mc26.4.jar`. License: MIT.
 
 ## Credits
 
